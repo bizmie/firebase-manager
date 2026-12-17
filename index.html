@@ -101,10 +101,10 @@
       <!-- Kawalan Kanan: Mod, Tetapan & Log Keluar -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button id="btn-mode-badge" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-100 text-amber-800 hover:bg-amber-200 border-0"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-0"
           title="Klik untuk tukar tetapan Firebase">
-          <span id="mode-dot" class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
-          <span id="mode-label">Mod Demo</span>
+          <span id="mode-dot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+          <span id="mode-label">Firestore (Spark)</span>
         </button>
 
         <button id="btn-open-settings" type="button"
@@ -143,10 +143,11 @@
           <p class="text-sm text-slate-500 mt-1 mb-0">Gunakan akaun Google anda untuk mengakses fail muat turun.</p>
         </div>
 
-        <!-- Notis Mod Demo -->
-        <div id="demo-hint-box" class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
-          <p class="font-semibold mb-1 mt-0">Mod Previu (Demo) Aktif</p>
-          <p class="m-0">Klik butang <strong>Log Masuk dengan Google</strong> untuk mencuba senarai fail simulasi, atau tekan ikon <strong>Tetapan (⚙️)</strong> di atas untuk menyambung ke <strong>Cloud Firestore (Pelan Spark Percuma)</strong> atau Firebase Storage anda.</p>
+        <!-- Notis Jika Konfigurasi Belum Diisi Pada Profil Pelayar Ini -->
+        <div id="config-hint-box" class="hidden mb-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 leading-relaxed">
+          <p class="font-semibold mb-1 mt-0">Konfigurasi Firebase Diperlukan</p>
+          <p class="m-0">Tiada tetapan disimpan pada profil pelayar ini lagi. Sila buka <strong>Tetapan (⚙️)</strong> untuk memasukkan konfigurasi projek Firebase anda.</p>
+          <button id="btn-open-config-hint" type="button" class="mt-2.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition border-0">Buka Tetapan</button>
         </div>
 
         <p id="login-error" class="hidden mb-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3"></p>
@@ -270,7 +271,7 @@
   <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
     <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
       <span>Portal Muat Turun Firebase</span>
-      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v1.9</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.0</span>
     </div>
   </footer>
 
@@ -287,20 +288,8 @@
       </div>
 
       <div class="p-6 overflow-y-auto space-y-4 text-sm">
-        <!-- Pilihan Mod Demo -->
-        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div>
-            <p class="font-semibold text-slate-800 m-0">Mod Demo (Simulasi)</p>
-            <p class="text-xs text-slate-500 m-0">Nyahaktifkan untuk guna projek Firebase sebenar anda.</p>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="toggle-demo-mode" class="sr-only peer" checked>
-            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-          </label>
-        </div>
-
         <!-- Borang Konfigurasi Firebase -->
-        <div id="firebase-config-fields" class="space-y-3 opacity-50 pointer-events-none transition">
+        <div id="firebase-config-fields" class="space-y-3">
           <!-- Pilihan Sumber Data: Firestore (Spark) vs Storage (Blaze) -->
           <div>
             <label for="cfg-sourceMode" class="block text-xs font-semibold text-slate-700 mb-1">Sumber Senarai Fail</label>
@@ -343,8 +332,8 @@
         <!-- Simpanan Tetapan Tempatan PC -->
         <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
           <div>
-            <p class="text-xs font-semibold text-blue-900 m-0">Simpanan Tempatan PC</p>
-            <p class="text-[11px] text-blue-700 m-0">Tetapan disimpan secara automatik pada PC ini. Anda juga boleh sandarkan ke fail.</p>
+            <p class="text-xs font-semibold text-blue-900 m-0">Simpanan Tempatan PC (Mengikut Profil Pelayar)</p>
+            <p class="text-[11px] text-blue-700 m-0">Tetapan disimpan secara automatik &amp; terasing mengikut profil pelayar masing-masing pada PC ini (IndexedDB &amp; LocalStorage).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-export-config" type="button"
@@ -445,7 +434,7 @@
     // =========================================================================
     // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    const APP_VERSION = "v1.9";
+    const APP_VERSION = "v2.0";
     document.getElementById("app-version-badge").textContent = APP_VERSION;
 
     const DB_NAME = "FirebasePortalLocalDB";
@@ -474,7 +463,6 @@ service firebase.storage {
   }
 }`;
 
-    let isDemoMode = true;
     let sourceMode = "firestore"; // "firestore" (Spark) atau "storage" (Blaze)
     let firebaseConfig = {
       apiKey: "",
@@ -502,67 +490,7 @@ service firebase.storage {
     let pendingDeleteId = null;
 
     // =========================================================================
-    // 2. DATA SIMULASI (MOD DEMO)
-    // =========================================================================
-    let demoRecords = [
-      {
-        id: "demo-1",
-        name: "Panduan_Pengguna_Portal.pdf",
-        folder: "",
-        url: "",
-        sizeText: "1.4 MB",
-        category: "pdf",
-        updated: "2026-12-10T09:30:00Z"
-      },
-      {
-        id: "demo-2",
-        name: "Senarai_Semak_2026.csv",
-        folder: "",
-        url: "",
-        sizeText: "48.2 KB",
-        category: "doc",
-        updated: "2026-12-14T15:12:00Z"
-      },
-      {
-        id: "demo-3",
-        name: "Laporan_Tahunan_2026.pdf",
-        folder: "Dokumen Rasmi",
-        url: "",
-        sizeText: "3.8 MB",
-        category: "pdf",
-        updated: "2026-12-01T08:00:00Z"
-      },
-      {
-        id: "demo-4",
-        name: "Minit_Mesyuarat_Disember.docx",
-        folder: "Dokumen Rasmi",
-        url: "",
-        sizeText: "215 KB",
-        category: "doc",
-        updated: "2026-12-12T11:45:00Z"
-      },
-      {
-        id: "demo-5",
-        name: "Logo_Rasmi_Syarikat.png",
-        folder: "Aset Media",
-        url: "",
-        sizeText: "540 KB",
-        category: "image",
-        updated: "2026-11-28T14:20:00Z"
-      },
-      {
-        id: "demo-6",
-        name: "Banner_Pelancaran.jpg",
-        folder: "Aset Media",
-        url: "",
-        sizeText: "1.9 MB",
-        category: "image",
-        updated: "2026-12-05T16:10:00Z"
-      }
-    ];
-
-    // =========================================================================
-    // 3. RUJUKAN ELEMEN DOM
+    // 2. RUJUKAN ELEMEN DOM
     // =========================================================================
     const el = {
       headerSubtitle: document.getElementById("header-subtitle"),
@@ -573,7 +501,8 @@ service firebase.storage {
       btnLogoutNav: document.getElementById("btn-logout-nav"),
 
       loginSection: document.getElementById("login-section"),
-      demoHintBox: document.getElementById("demo-hint-box"),
+      configHintBox: document.getElementById("config-hint-box"),
+      btnOpenConfigHint: document.getElementById("btn-open-config-hint"),
       loginError: document.getElementById("login-error"),
       btnGoogleLogin: document.getElementById("btn-google-login"),
       googleLoginText: document.getElementById("google-login-text"),
@@ -606,8 +535,6 @@ service firebase.storage {
       btnCloseSettings: document.getElementById("btn-close-settings"),
       btnCancelSettings: document.getElementById("btn-cancel-settings"),
       btnSaveSettings: document.getElementById("btn-save-settings"),
-      toggleDemoMode: document.getElementById("toggle-demo-mode"),
-      firebaseConfigFields: document.getElementById("firebase-config-fields"),
       cfgSourceMode: document.getElementById("cfg-sourceMode"),
       cfgApiKey: document.getElementById("cfg-apiKey"),
       cfgAuthDomain: document.getElementById("cfg-authDomain"),
@@ -810,26 +737,17 @@ service firebase.storage {
     // 6. INISIALISASI FIREBASE & AUTENTIKASI GOOGLE
     // =========================================================================
     function updateModeUI() {
-      if (isDemoMode) {
-        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-100 text-amber-800 hover:bg-amber-200 border-0";
-        el.modeDot.className = "w-2 h-2 rounded-full bg-amber-500 inline-block";
-        el.modeLabel.textContent = "Mod Demo";
-        el.headerSubtitle.textContent = "Mod Simulasi (Previu)";
-        el.demoHintBox.classList.remove("hidden");
-        el.btnOpenAddLink.classList.remove("hidden");
-      } else if (sourceMode === "firestore") {
+      if (sourceMode === "firestore") {
         el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-0";
         el.modeDot.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block";
         el.modeLabel.textContent = "Firestore (Spark)";
         el.headerSubtitle.textContent = "Cloud Firestore (Pelan Spark Percuma)";
-        el.demoHintBox.classList.add("hidden");
         el.btnOpenAddLink.classList.remove("hidden");
       } else {
         el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-indigo-100 text-indigo-800 hover:bg-indigo-200 border-0";
         el.modeDot.className = "w-2 h-2 rounded-full bg-indigo-500 inline-block";
         el.modeLabel.textContent = "Storage (Blaze)";
         el.headerSubtitle.textContent = "Firebase Storage (Pelan Blaze)";
-        el.demoHintBox.classList.add("hidden");
         el.btnOpenAddLink.classList.add("hidden");
       }
     }
@@ -852,7 +770,7 @@ service firebase.storage {
         ? `${user.displayName} (${user.email})`
         : user.email;
       el.loginError.classList.add("hidden");
-      currentPath = (!isDemoMode && sourceMode === "storage") ? sanitizePath(rootFolder) : "";
+      currentPath = sourceMode === "storage" ? sanitizePath(rootFolder) : "";
       loadFolder(currentPath);
     }
 
@@ -874,11 +792,7 @@ service firebase.storage {
       }
 
       updateModeUI();
-
-      if (isDemoMode) {
-        showLoginScreen();
-        return;
-      }
+      el.loginError.classList.add("hidden");
 
       const cleanConfig = {
         apiKey: (firebaseConfig.apiKey || "").trim(),
@@ -891,12 +805,11 @@ service firebase.storage {
       const needsBucket = sourceMode === "storage";
       if (!cleanConfig.apiKey || !cleanConfig.projectId || (needsBucket && !cleanConfig.storageBucket)) {
         showLoginScreen();
-        el.loginError.textContent = needsBucket
-          ? "Konfigurasi belum lengkap. Sila isi API Key, Project ID dan Storage Bucket di Tetapan (⚙️)."
-          : "Konfigurasi belum lengkap. Sila isi API Key dan Project ID di Tetapan (⚙️).";
-        el.loginError.classList.remove("hidden");
+        el.configHintBox.classList.remove("hidden");
         return;
       }
+
+      el.configHintBox.classList.add("hidden");
 
       try {
         firebaseApp = initializeApp(cleanConfig, `portal-${Date.now()}`);
@@ -928,18 +841,8 @@ service firebase.storage {
       el.googleLoginText.textContent = "Menyambung ke Google...";
 
       try {
-        if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 400));
-          showDashboardScreen({
-            displayName: "Pengguna Demo",
-            email: "pengguna.demo@gmail.com"
-          });
-          showToast("Log masuk berjaya (Mod Demo).", "success");
-          return;
-        }
-
         if (!auth) {
-          throw new Error("Firebase belum dikonfigurasi. Sila semak Tetapan (⚙️).");
+          throw new Error("Konfigurasi Firebase belum diisi pada profil pelayar ini. Sila buka Tetapan (⚙️).");
         }
 
         const provider = new GoogleAuthProvider();
@@ -970,7 +873,7 @@ service firebase.storage {
 
     async function handleLogout() {
       try {
-        if (!isDemoMode && auth) {
+        if (auth) {
           await signOut(auth);
         } else {
           showLoginScreen();
@@ -982,6 +885,8 @@ service firebase.storage {
       }
     }
 
+    // =========================================================================
+    // 7. MUAT SENARAI FAIL (FIRESTORE SPARK & STORAGE BLAZE)
     // =========================================================================
     // 7. MUAT SENARAI FAIL (DEMO, FIRESTORE SPARK & STORAGE BLAZE)
     // =========================================================================
@@ -1062,17 +967,6 @@ service firebase.storage {
       suggestedAltBucket = null;
 
       try {
-        // --- MOD DEMO ---
-        if (isDemoMode) {
-          el.loadingText.textContent = "Memuatkan senarai fail demo...";
-          await new Promise((r) => setTimeout(r, 200));
-          const view = buildVirtualDirectory(demoRecords, currentPath);
-          currentFolders = view.folders;
-          currentFiles = view.files;
-          renderList();
-          return;
-        }
-
         // --- MOD CLOUD FIRESTORE (PELAN SPARK PERCUMA) ---
         if (sourceMode === "firestore") {
           el.loadingText.textContent = "Mengambil senarai pautan daripada Cloud Firestore...";
@@ -1142,7 +1036,7 @@ service firebase.storage {
         console.error("Ralat memuatkan senarai fail:", err);
         const code = err?.code || "unknown";
 
-        if (!isDemoMode && sourceMode === "firestore") {
+        if (sourceMode === "firestore") {
           let title = "Gagal memuatkan senarai daripada Cloud Firestore.";
           let detail = "Pastikan Cloud Firestore sudah diaktifkan di Firebase Console > Build > Firestore Database dan Rules telah diterbitkan (Publish).";
 
@@ -1164,7 +1058,7 @@ service firebase.storage {
           const currentBucket = sanitizeStorageBucket(firebaseConfig.storageBucket) || "(kosong)";
           suggestedAltBucket = getAlternativeBucket(currentBucket);
 
-          if (!isDemoMode && (!httpStatus || code === "storage/unknown") && currentBucket !== "(kosong)") {
+          if ((!httpStatus || code === "storage/unknown") && currentBucket !== "(kosong)") {
             const probe = await diagnoseStorageBucket(currentBucket);
             if (probe.httpStatus) httpStatus = probe.httpStatus;
             if (probe.message) serverMsg = probe.message;
@@ -1191,7 +1085,7 @@ service firebase.storage {
           el.errorCode.textContent = diagParts.join(" | ");
           el.errorCode.classList.remove("hidden");
 
-          if (suggestedAltBucket && !isDemoMode) {
+          if (suggestedAltBucket) {
             el.btnSwitchBucket.textContent = `Cuba "${suggestedAltBucket}"`;
             el.btnSwitchBucket.classList.remove("hidden");
           }
@@ -1258,7 +1152,7 @@ service firebase.storage {
       el.fileList.innerHTML = "";
 
       if (filteredFolders.length === 0 && filteredFiles.length === 0) {
-        el.emptyHint.textContent = (isDemoMode || sourceMode === "firestore")
+        el.emptyHint.textContent = sourceMode === "firestore"
           ? "Tiada fail lagi. Klik butang '+ Tambah Pautan' di atas untuk memasukkan fail pertama anda."
           : "Folder ini kosong atau tiada padanan dengan carian anda.";
         setListViewState("empty");
@@ -1289,7 +1183,7 @@ service firebase.storage {
       });
 
       // Papar Fail
-      const canDelete = isDemoMode || sourceMode === "firestore";
+      const canDelete = sourceMode === "firestore";
       filteredFiles.forEach((file) => {
         const cat = getFileCategory(file.name, file.contentType, file.category);
         const iconStyle = cat === "pdf"
@@ -1365,29 +1259,6 @@ service firebase.storage {
       btnEl.innerHTML = `<span>Membuka...</span>`;
 
       try {
-        if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 300));
-          if (file.url) {
-            window.open(file.url, "_blank", "noopener,noreferrer");
-            showToast(`Membuka pautan: ${file.name}`, "success");
-            return;
-          }
-          const blob = new Blob(
-            [`Ini ialah fail contoh (Mod Demo) bagi "${file.name}".\nDijana oleh Portal Muat Turun Firebase (${APP_VERSION}).`],
-            { type: "text/plain;charset=utf-8" }
-          );
-          const blobUrl = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = file.name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-          showToast(`Muat turun demo dimulakan: ${file.name}`, "success");
-          return;
-        }
-
         if (sourceMode === "firestore") {
           if (!file.url) {
             showToast("Pautan muat turun tidak tersedia untuk fail ini.", "error");
@@ -1412,7 +1283,7 @@ service firebase.storage {
     }
 
     // =========================================================================
-    // 8. TAMBAH & PADAM PAUTAN (FIRESTORE SPARK / MOD DEMO)
+    // 8. TAMBAH & PADAM PAUTAN (FIRESTORE SPARK)
     // =========================================================================
     function openAddLinkModal() {
       el.linkName.value = "";
@@ -1441,22 +1312,6 @@ service firebase.storage {
       el.btnSubmitAddLink.textContent = "Menyimpan...";
 
       try {
-        if (isDemoMode) {
-          demoRecords.push({
-            id: `demo-${Date.now()}`,
-            name,
-            folder,
-            url,
-            sizeText: sizeText || "Pautan",
-            category,
-            updated: new Date().toISOString()
-          });
-          closeAddLinkModal();
-          showToast(`Pautan "${name}" ditambah (Mod Demo).`, "success");
-          loadFolder(currentPath);
-          return;
-        }
-
         if (!db) throw new Error("Firestore belum sedia.");
         await addDoc(collection(db, FIRESTORE_COLLECTION), {
           name,
@@ -1489,13 +1344,6 @@ service firebase.storage {
 
       pendingDeleteId = null;
       try {
-        if (isDemoMode) {
-          demoRecords = demoRecords.filter((r) => r.id !== file.id);
-          showToast(`"${file.name}" dipadam (Mod Demo).`, "warning");
-          loadFolder(currentPath);
-          return;
-        }
-
         if (!db) throw new Error("Firestore belum sedia.");
         await deleteDoc(doc(db, FIRESTORE_COLLECTION, file.id));
         showToast(`"${file.name}" telah dipadam daripada Firestore.`, "warning");
@@ -1524,18 +1372,7 @@ service firebase.storage {
       }
     }
 
-    function syncConfigFieldsState() {
-      const demoChecked = el.toggleDemoMode.checked;
-      if (demoChecked) {
-        el.firebaseConfigFields.classList.add("opacity-50", "pointer-events-none");
-      } else {
-        el.firebaseConfigFields.classList.remove("opacity-50", "pointer-events-none");
-      }
-      syncRulesPreview();
-    }
-
     function openSettingsModal() {
-      el.toggleDemoMode.checked = isDemoMode;
       el.cfgSourceMode.value = sourceMode;
       el.cfgApiKey.value = firebaseConfig.apiKey || "";
       el.cfgAuthDomain.value = firebaseConfig.authDomain || "";
@@ -1543,7 +1380,7 @@ service firebase.storage {
       el.cfgStorageBucket.value = firebaseConfig.storageBucket || "";
       el.cfgAppId.value = firebaseConfig.appId || "";
       el.cfgRootFolder.value = rootFolder || "";
-      syncConfigFieldsState();
+      syncRulesPreview();
       el.settingsModal.classList.remove("hidden");
     }
 
@@ -1552,7 +1389,6 @@ service firebase.storage {
     }
 
     async function handleSaveSettings() {
-      isDemoMode = el.toggleDemoMode.checked;
       sourceMode = el.cfgSourceMode.value === "storage" ? "storage" : "firestore";
       firebaseConfig = {
         apiKey: el.cfgApiKey.value.trim(),
@@ -1564,20 +1400,18 @@ service firebase.storage {
       rootFolder = sanitizePath(el.cfgRootFolder.value);
 
       await saveLocalSettings({
-        isDemoMode,
         sourceMode,
         firebaseConfig,
         rootFolder
       });
 
       closeSettingsModal();
-      showToast("Tetapan disimpan pada PC ini.", "success");
+      showToast("Tetapan disimpan pada profil pelayar ini.", "success");
       await setupFirebaseInstance();
     }
 
     function handleExportSettings() {
       const payload = {
-        isDemoMode: el.toggleDemoMode.checked,
         sourceMode: el.cfgSourceMode.value,
         firebaseConfig: {
           apiKey: el.cfgApiKey.value.trim(),
@@ -1609,9 +1443,6 @@ service firebase.storage {
       reader.onload = () => {
         try {
           const data = JSON.parse(String(reader.result));
-          if (typeof data.isDemoMode === "boolean") {
-            el.toggleDemoMode.checked = data.isDemoMode;
-          }
           if (data.sourceMode === "firestore" || data.sourceMode === "storage") {
             el.cfgSourceMode.value = data.sourceMode;
           }
@@ -1625,7 +1456,7 @@ service firebase.storage {
           if (typeof data.rootFolder === "string") {
             el.cfgRootFolder.value = sanitizePath(data.rootFolder);
           }
-          syncConfigFieldsState();
+          syncRulesPreview();
           showToast("Tetapan diimport. Klik 'Simpan & Guna' untuk aktifkan.", "info");
         } catch {
           showToast("Fail JSON tidak sah.", "error");
@@ -1638,18 +1469,18 @@ service firebase.storage {
 
     async function handleResetLocalSettings() {
       await clearLocalSettings();
-      isDemoMode = true;
       sourceMode = "firestore";
       firebaseConfig = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", appId: "" };
       rootFolder = "";
       openSettingsModal();
-      showToast("Simpanan tempatan PC telah dipadam.", "warning");
+      showToast("Simpanan profil pelayar ini telah dipadam.", "warning");
+      await setupFirebaseInstance();
     }
 
     async function handleQuickSwitchBucket() {
       if (!suggestedAltBucket) return;
       firebaseConfig.storageBucket = suggestedAltBucket;
-      await saveLocalSettings({ isDemoMode, sourceMode, firebaseConfig, rootFolder });
+      await saveLocalSettings({ sourceMode, firebaseConfig, rootFolder });
       showToast(`Menukar Storage Bucket ke ${suggestedAltBucket}...`, "info");
       if (firebaseApp) {
         storage = getStorage(firebaseApp, `gs://${suggestedAltBucket}`);
@@ -1665,11 +1496,11 @@ service firebase.storage {
     el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
     el.btnLogoutNav.addEventListener("click", handleLogout);
     el.btnOpenSettings.addEventListener("click", openSettingsModal);
+    el.btnOpenConfigHint.addEventListener("click", openSettingsModal);
     el.modeBadge.addEventListener("click", openSettingsModal);
     el.btnCloseSettings.addEventListener("click", closeSettingsModal);
     el.btnCancelSettings.addEventListener("click", closeSettingsModal);
     el.btnSaveSettings.addEventListener("click", handleSaveSettings);
-    el.toggleDemoMode.addEventListener("change", syncConfigFieldsState);
     el.cfgSourceMode.addEventListener("change", syncRulesPreview);
     el.btnExportConfig.addEventListener("click", handleExportSettings);
     el.inputImportConfig.addEventListener("change", handleImportSettings);
@@ -1718,7 +1549,6 @@ service firebase.storage {
     async function initApp() {
       const saved = await loadLocalSettings();
       if (saved) {
-        if (typeof saved.isDemoMode === "boolean") isDemoMode = saved.isDemoMode;
         if (saved.sourceMode === "firestore" || saved.sourceMode === "storage") {
           sourceMode = saved.sourceMode;
         }
