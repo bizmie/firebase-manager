@@ -152,6 +152,15 @@
 
         <p id="login-error" class="hidden mb-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3"></p>
 
+        <!-- Maklumat Akaun Google Terakhir Digunakan -->
+        <div id="last-account-hint" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="text-slate-500">Akaun terakhir:</span>
+            <strong id="last-account-email" class="text-slate-800 block truncate"></strong>
+          </div>
+          <button type="button" id="btn-switch-google-account" class="shrink-0 text-blue-600 hover:text-blue-800 font-semibold bg-transparent border-0 p-1">Tukar akaun</button>
+        </div>
+
         <!-- Butang Log Masuk Google -->
         <button type="button" id="btn-google-login"
           class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-sm border border-slate-300 shadow-sm transition flex items-center justify-center gap-3">
@@ -165,7 +174,7 @@
         </button>
 
         <p class="text-[11px] text-center text-slate-400 mt-4 mb-0">
-          Akses dihadkan kepada pengguna yang disahkan melalui Google Sign-In.
+          Auto-login dikekalkan dalam pelayar ini. Sesi akan log keluar automatik selepas 24 jam tidak aktif.
         </p>
       </div>
     </section>
@@ -178,12 +187,21 @@
         <div class="min-w-0">
           <p class="text-xs font-medium text-slate-500 uppercase tracking-wider m-0">Akaun Aktif</p>
           <p id="user-email-display" class="text-base font-bold text-slate-900 mt-0.5 mb-0 break-all"></p>
+          <p id="session-timeout-display" class="text-[11px] text-slate-500 mt-0.5 mb-0"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <div class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700">
             <span id="stat-folders">0</span> Folder &bull; <span id="stat-files">0</span> Fail
           </div>
-          <!-- Butang Tambah Pautan (Untuk Mod Firestore / Demo) -->
+          <!-- Butang Eksport Semua Data Firestore ke JSON -->
+          <button id="btn-export-all-json" type="button"
+            class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 text-white hover:bg-slate-900 text-xs font-semibold shadow-sm transition border-0">
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Muat Turun Semua (JSON)</span>
+          </button>
+          <!-- Butang Tambah Pautan (Untuk Mod Firestore) -->
           <button id="btn-open-add-link" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-sm transition border-0">
             <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -271,7 +289,7 @@
   <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
     <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
       <span>Portal Muat Turun Firebase</span>
-      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.0</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.1</span>
     </div>
   </footer>
 
@@ -318,10 +336,10 @@
               <label for="cfg-storageBucket" class="block text-xs font-semibold text-slate-700 mb-1">Storage Bucket <span class="text-slate-400 font-normal">(Blaze)</span></label>
               <input type="text" id="cfg-storageBucket" placeholder="projek.firebasestorage.app" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
             </div>
-            <div>
-              <label for="cfg-appId" class="block text-xs font-semibold text-slate-700 mb-1">App ID</label>
-              <input type="text" id="cfg-appId" placeholder="1:12345:web:abcde" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
-            </div>
+          <div id="collection-name-group">
+            <label for="cfg-collectionName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Koleksi Firestore</label>
+            <input type="text" id="cfg-collectionName" placeholder="Contoh: portal_files (ikut nama koleksi di Firebase Console)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
+            <p class="text-[11px] text-slate-500 mt-1 mb-0">Pastikan ejaan sama tepat (peka huruf besar/kecil) dengan koleksi di Firestore Database anda.</p>
           </div>
           <div id="root-folder-group">
             <label for="cfg-rootFolder" class="block text-xs font-semibold text-slate-700 mb-1">Folder Permulaan (Pilihan)</label>
@@ -426,32 +444,34 @@
 
   <!-- ==================== SKRIP UTAMA (FIREBASE MODULAR SDK) ==================== -->
   <script type="module">
-    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getStorage, ref, listAll, getDownloadURL, getMetadata } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
     import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    const APP_VERSION = "v2.0";
+    const APP_VERSION = "v2.1";
     document.getElementById("app-version-badge").textContent = APP_VERSION;
 
     const DB_NAME = "FirebasePortalLocalDB";
     const DB_STORE = "settings";
     const DB_KEY = "portalConfig";
     const LS_FALLBACK_KEY = "firebase_portal_config_v1";
+    const LS_LAST_ACCESS_KEY = "firebase_portal_last_access_v1";
+    const LS_LAST_EMAIL_KEY = "firebase_portal_last_email_v1";
+    const SESSION_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 jam selepas masa terakhir akses
     const FIRESTORE_COLLECTION = "portal_files";
-
-    const FIRESTORE_RULES_TEXT = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /portal_files/{docId} {
-      // Benarkan pengguna log masuk Google membaca & mengurus pautan
+    match /${safeCol}/{docId} {
+      // Benarkan pengguna log masuk Google membaca & mengurus data
       allow read, write: if request.auth != null;
     }
   }
 }`;
+    }
 
     const STORAGE_RULES_TEXT = `rules_version = '2';
 service firebase.storage {
@@ -471,6 +491,7 @@ service firebase.storage {
       storageBucket: "",
       appId: ""
     };
+    let firestoreCollection = "portal_files";
     let rootFolder = "";
 
     let firebaseApp = null;
@@ -488,6 +509,9 @@ service firebase.storage {
     let searchQuery = "";
     let suggestedAltBucket = null;
     let pendingDeleteId = null;
+    let lastGoogleEmail = "";
+    let sessionCheckTimer = null;
+    let lastActivityWrite = 0;
 
     // =========================================================================
     // 2. RUJUKAN ELEMEN DOM
@@ -504,13 +528,18 @@ service firebase.storage {
       configHintBox: document.getElementById("config-hint-box"),
       btnOpenConfigHint: document.getElementById("btn-open-config-hint"),
       loginError: document.getElementById("login-error"),
+      lastAccountHint: document.getElementById("last-account-hint"),
+      lastAccountEmail: document.getElementById("last-account-email"),
+      btnSwitchGoogleAccount: document.getElementById("btn-switch-google-account"),
       btnGoogleLogin: document.getElementById("btn-google-login"),
       googleLoginText: document.getElementById("google-login-text"),
 
       dashboardSection: document.getElementById("dashboard-section"),
       userEmailDisplay: document.getElementById("user-email-display"),
+      sessionTimeoutDisplay: document.getElementById("session-timeout-display"),
       statFolders: document.getElementById("stat-folders"),
       statFiles: document.getElementById("stat-files"),
+      btnExportAllJson: document.getElementById("btn-export-all-json"),
       btnOpenAddLink: document.getElementById("btn-open-add-link"),
       btnRefresh: document.getElementById("btn-refresh"),
       refreshIcon: document.getElementById("refresh-icon"),
@@ -542,6 +571,8 @@ service firebase.storage {
       cfgStorageBucket: document.getElementById("cfg-storageBucket"),
       storageBucketGroup: document.getElementById("storage-bucket-group"),
       cfgAppId: document.getElementById("cfg-appId"),
+      cfgCollectionName: document.getElementById("cfg-collectionName"),
+      collectionNameGroup: document.getElementById("collection-name-group"),
       cfgRootFolder: document.getElementById("cfg-rootFolder"),
       rootFolderGroup: document.getElementById("root-folder-group"),
       btnExportConfig: document.getElementById("btn-export-config"),
@@ -734,6 +765,125 @@ service firebase.storage {
     }
 
     // =========================================================================
+    // 5B. PENGURUSAN SESI AUTO-LOGIN & TIMEOUT 24 JAM
+    // =========================================================================
+    function loadLastGoogleEmail() {
+      try {
+        lastGoogleEmail = localStorage.getItem(LS_LAST_EMAIL_KEY) || "";
+      } catch {
+        lastGoogleEmail = "";
+      }
+      updateLastAccountUI();
+    }
+
+    function saveLastGoogleEmail(email) {
+      if (!email) return;
+      lastGoogleEmail = email.trim();
+      try {
+        localStorage.setItem(LS_LAST_EMAIL_KEY, lastGoogleEmail);
+      } catch {
+        // Abaikan jika storan pelayar disekat
+      }
+      updateLastAccountUI();
+    }
+
+    function updateLastAccountUI() {
+      if (lastGoogleEmail) {
+        el.lastAccountEmail.textContent = lastGoogleEmail;
+        el.lastAccountHint.classList.remove("hidden");
+        el.googleLoginText.textContent = "Teruskan dengan Akaun Terakhir";
+      } else {
+        el.lastAccountHint.classList.add("hidden");
+        el.googleLoginText.textContent = "Log Masuk dengan Google";
+      }
+    }
+
+    function getLastAccessTime() {
+      try {
+        const raw = localStorage.getItem(LS_LAST_ACCESS_KEY);
+        const parsed = raw ? Number(raw) : 0;
+        return Number.isFinite(parsed) ? parsed : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function updateLastAccessTime(force = false) {
+      const now = Date.now();
+      if (!force && (now - lastActivityWrite) < 30000) return;
+      lastActivityWrite = now;
+      try {
+        localStorage.setItem(LS_LAST_ACCESS_KEY, String(now));
+      } catch {
+        // Abaikan jika storan pelayar disekat
+      }
+      updateSessionCountdownUI();
+    }
+
+    function clearLastAccessTime() {
+      lastActivityWrite = 0;
+      try {
+        localStorage.removeItem(LS_LAST_ACCESS_KEY);
+      } catch {
+        // Abaikan
+      }
+    }
+
+    function isSessionExpired() {
+      const lastAccess = getLastAccessTime();
+      if (!lastAccess) return false;
+      return (Date.now() - lastAccess) >= SESSION_TIMEOUT_MS;
+    }
+
+    function updateSessionCountdownUI() {
+      if (!currentUser || !el.sessionTimeoutDisplay) return;
+      const lastAccess = getLastAccessTime() || Date.now();
+      const remainingMs = Math.max(0, SESSION_TIMEOUT_MS - (Date.now() - lastAccess));
+      const totalMinutes = Math.ceil(remainingMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      el.sessionTimeoutDisplay.textContent = `Auto-log keluar dalam ${hours}j ${minutes}m selepas akses terakhir`;
+    }
+
+    async function enforceSessionTimeout() {
+      if (!currentUser) return false;
+      if (isSessionExpired()) {
+        stopSessionMonitor();
+        clearLastAccessTime();
+        try {
+          if (auth) await signOut(auth);
+        } catch (err) {
+          console.error("Ralat auto-logout:", err);
+        }
+        showLoginScreen();
+        el.loginError.textContent = "Sesi anda telah tamat tempoh selepas 24 jam tidak aktif. Sila log masuk semula.";
+        el.loginError.classList.remove("hidden");
+        showToast("Sesi tamat tempoh (24 jam tidak aktif). Anda telah dilog keluar.", "warning");
+        return true;
+      }
+      updateSessionCountdownUI();
+      return false;
+    }
+
+    function startSessionMonitor() {
+      stopSessionMonitor();
+      updateSessionCountdownUI();
+      sessionCheckTimer = setInterval(() => {
+        enforceSessionTimeout();
+      }, 60000);
+    }
+
+    function stopSessionMonitor() {
+      if (sessionCheckTimer) {
+        clearInterval(sessionCheckTimer);
+        sessionCheckTimer = null;
+      }
+      if (el.sessionTimeoutDisplay) {
+        el.sessionTimeoutDisplay.textContent = "";
+      }
+    }
+
+    // =========================================================================
     // 6. INISIALISASI FIREBASE & AUTENTIKASI GOOGLE
     // =========================================================================
     function updateModeUI() {
@@ -743,12 +893,16 @@ service firebase.storage {
         el.modeLabel.textContent = "Firestore (Spark)";
         el.headerSubtitle.textContent = "Cloud Firestore (Pelan Spark Percuma)";
         el.btnOpenAddLink.classList.remove("hidden");
+        el.activeCollectionBadge.classList.remove("hidden");
+        el.activeCollectionBadge.textContent = `Koleksi aktif: ${firestoreCollection}`;
       } else {
         el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-indigo-100 text-indigo-800 hover:bg-indigo-200 border-0";
         el.modeDot.className = "w-2 h-2 rounded-full bg-indigo-500 inline-block";
         el.modeLabel.textContent = "Storage (Blaze)";
         el.headerSubtitle.textContent = "Firebase Storage (Pelan Blaze)";
         el.btnOpenAddLink.classList.add("hidden");
+        el.btnExportAllJson.classList.add("hidden");
+        el.activeCollectionBadge.classList.add("hidden");
       }
     }
 
@@ -812,18 +966,53 @@ service firebase.storage {
       el.configHintBox.classList.add("hidden");
 
       try {
-        firebaseApp = initializeApp(cleanConfig, `portal-${Date.now()}`);
+        // Guna nama app yang konsisten supaya sesi auto-login browserLocalPersistence kekal selepas muat semula
+        const stableAppName = `portal-${cleanConfig.projectId}`;
+        const existingApp = getApps().find((a) => a.name === stableAppName);
+        if (existingApp) {
+          await deleteApp(existingApp);
+        }
+
+        firebaseApp = initializeApp(cleanConfig, stableAppName);
         auth = getAuth(firebaseApp);
+
+        // Kekalkan sesi log masuk secara tempatan dalam profil pelayar ini
+        try {
+          await setPersistence(auth, browserLocalPersistence);
+        } catch (persistErr) {
+          console.warn("Gagal menetapkan browserLocalPersistence:", persistErr);
+        }
+
         if (sourceMode === "firestore") {
           db = getFirestore(firebaseApp);
         } else {
           storage = getStorage(firebaseApp, `gs://${cleanConfig.storageBucket}`);
         }
 
-        authUnsubscribe = onAuthStateChanged(auth, (user) => {
+        authUnsubscribe = onAuthStateChanged(auth, async (user) => {
           if (user) {
+            // Semak jika melebihi 24 jam sejak akses terakhir sebelum benarkan auto-login
+            if (isSessionExpired()) {
+              clearLastAccessTime();
+              stopSessionMonitor();
+              try {
+                await signOut(auth);
+              } catch {
+                // Abaikan
+              }
+              showLoginScreen();
+              el.loginError.textContent = "Sesi anda telah tamat tempoh selepas 24 jam tidak aktif. Sila log masuk semula.";
+              el.loginError.classList.remove("hidden");
+              showToast("Auto-logout: Sesi melebihi 24 jam.", "warning");
+              return;
+            }
+
+            if (user.email) saveLastGoogleEmail(user.email);
+            updateLastAccessTime(true);
             showDashboardScreen(user);
+            startSessionMonitor();
           } else {
+            stopSessionMonitor();
             showLoginScreen();
           }
         });
@@ -835,7 +1024,7 @@ service firebase.storage {
       }
     }
 
-    async function handleGoogleLogin() {
+    async function handleGoogleLogin(forceSelectAccount = false) {
       el.loginError.classList.add("hidden");
       el.btnGoogleLogin.disabled = true;
       el.googleLoginText.textContent = "Menyambung ke Google...";
@@ -846,8 +1035,18 @@ service firebase.storage {
         }
 
         const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        await signInWithPopup(auth, provider);
+        if (!forceSelectAccount && lastGoogleEmail) {
+          // Pra-pilih akaun Google terakhir yang digunakan dalam pelayar ini
+          provider.setCustomParameters({ login_hint: lastGoogleEmail });
+        } else {
+          provider.setCustomParameters({ prompt: "select_account" });
+        }
+
+        const result = await signInWithPopup(auth, provider);
+        if (result?.user?.email) {
+          saveLastGoogleEmail(result.user.email);
+        }
+        updateLastAccessTime(true);
         showToast("Log masuk Google berjaya!", "success");
       } catch (error) {
         console.error("Ralat log masuk Google:", error);
@@ -867,11 +1066,13 @@ service firebase.storage {
         el.loginError.classList.remove("hidden");
       } finally {
         el.btnGoogleLogin.disabled = false;
-        el.googleLoginText.textContent = "Log Masuk dengan Google";
+        updateLastAccountUI();
       }
     }
 
     async function handleLogout() {
+      stopSessionMonitor();
+      clearLastAccessTime();
       try {
         if (auth) {
           await signOut(auth);
@@ -969,23 +1170,33 @@ service firebase.storage {
       try {
         // --- MOD CLOUD FIRESTORE (PELAN SPARK PERCUMA) ---
         if (sourceMode === "firestore") {
-          el.loadingText.textContent = "Mengambil senarai pautan daripada Cloud Firestore...";
+          const activeCol = sanitizePath(firestoreCollection) || "portal_files";
+          el.activeCollectionBadge.textContent = `Koleksi aktif: ${activeCol}`;
+          el.loadingText.textContent = `Mengambil data daripada koleksi "${activeCol}"...`;
           if (!db) throw new Error("Sambungan Cloud Firestore belum sedia.");
 
-          const snap = await getDocs(collection(db, FIRESTORE_COLLECTION));
+          const snap = await getDocs(collection(db, activeCol));
           allFirestoreRecords = snap.docs.map((d) => {
             const data = d.data() || {};
+            // Pengesanan pintar nama medan supaya serasi dengan data daripada aplikasi lain
+            const detectedName = data.name || data.title || data.nama || data.fileName || data.filename || data.label || d.id;
+            const detectedUrl = data.url || data.downloadUrl || data.downloadURL || data.fileUrl || data.link || data.href || "";
+            const detectedFolder = sanitizePath(data.folder || data.path || "");
+            const detectedSize = data.sizeText || (typeof data.size === "number" ? formatBytes(data.size) : (data.size || ""));
+            const detectedUpdated = data.updatedAt || data.createdAt || data.timestamp || data.tarikh || "";
             return {
               id: d.id,
-              name: data.name || "Fail Tanpa Nama",
-              folder: sanitizePath(data.folder || ""),
-              url: data.url || "",
-              sizeText: data.sizeText || "",
+              name: String(detectedName),
+              folder: detectedFolder,
+              url: typeof detectedUrl === "string" ? detectedUrl.trim() : "",
+              sizeText: detectedSize ? String(detectedSize) : "",
               category: data.category || "",
-              updated: data.updatedAt || data.createdAt || ""
+              updated: detectedUpdated,
+              rawData: data
             };
           });
 
+          el.btnExportAllJson.classList.toggle("hidden", allFirestoreRecords.length === 0);
           const view = buildVirtualDirectory(allFirestoreRecords, currentPath);
           currentFolders = view.folders;
           currentFiles = view.files;
@@ -1152,8 +1363,9 @@ service firebase.storage {
       el.fileList.innerHTML = "";
 
       if (filteredFolders.length === 0 && filteredFiles.length === 0) {
+        const activeCol = sanitizePath(firestoreCollection) || "portal_files";
         el.emptyHint.textContent = sourceMode === "firestore"
-          ? "Tiada fail lagi. Klik butang '+ Tambah Pautan' di atas untuk memasukkan fail pertama anda."
+          ? `Tiada dokumen dalam koleksi "${activeCol}". Jika data anda berada di koleksi lain di Firebase Console, tukar "Nama Koleksi Firestore" di Tetapan (⚙️) atau klik '+ Tambah Pautan'.`
           : "Folder ini kosong atau tiada padanan dengan carian anda.";
         setListViewState("empty");
         return;
@@ -1194,7 +1406,7 @@ service firebase.storage {
 
         const sizeLabel = file.sizeText
           ? file.sizeText
-          : (file.size ? formatBytes(file.size) : "Pautan Luaran");
+          : (file.size ? formatBytes(file.size) : (file.url ? "Pautan Luaran" : "Rekod Data Firestore"));
 
         const li = document.createElement("li");
         li.className = "p-4 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3";
@@ -1220,30 +1432,72 @@ service firebase.storage {
 
         const dlBtn = document.createElement("button");
         dlBtn.type = "button";
-        dlBtn.className = "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition border-0";
+        const isJsonRecord = sourceMode === "firestore" && !file.url;
+        dlBtn.className = isJsonRecord
+          ? "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition border-0"
+          : "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition border-0";
         dlBtn.innerHTML = `
           <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
           </svg>
-          <span>Muat Turun</span>
+          <span>${isJsonRecord ? "Muat Turun JSON" : "Muat Turun"}</span>
         `;
         dlBtn.addEventListener("click", () => handleDownloadFile(file, dlBtn));
         actionDiv.appendChild(dlBtn);
+    function downloadJsonPayload(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-        if (canDelete && file.id) {
-          const isArmed = pendingDeleteId === file.id;
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = isArmed
-            ? "px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition border-0"
-            : "p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition bg-transparent border-0";
-          delBtn.title = isArmed ? "Klik sekali lagi untuk sahkan padam" : "Padam pautan";
-          delBtn.innerHTML = isArmed
-            ? "Sahkan Padam?"
-            : `<svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`;
-          delBtn.addEventListener("click", () => handleDeleteLink(file));
-          actionDiv.appendChild(delBtn);
+    async function handleDownloadFile(file, btnEl) {
+      const originalHTML = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = `<span>Memproses...</span>`;
+
+      try {
+        if (sourceMode === "firestore") {
+          if (file.url) {
+            window.open(file.url, "_blank", "noopener,noreferrer");
+            showToast(`Membuka pautan muat turun: ${file.name}`, "success");
+          } else {
+            const safeName = (file.name || file.id || "rekod").replace(/[^a-zA-Z0-9._-]/g, "_");
+            downloadJsonPayload({ id: file.id, ...(file.rawData || {}) }, `${safeName}.json`);
+            showToast(`Rekod JSON dimuat turun: ${safeName}.json`, "success");
+          }
+          return;
         }
+
+        const fileRef = file.ref || ref(storage, file.fullPath);
+        const url = await getDownloadURL(fileRef);
+        window.open(url, "_blank", "noopener,noreferrer");
+        showToast(`Muat turun dimulakan: ${file.name}`, "success");
+      } catch (err) {
+        console.error("Ralat muat turun:", err);
+        showToast(`Gagal memuat turun ${file.name} (${err?.code || "ralat"}).`, "error");
+      } finally {
+        btnEl.disabled = false;
+        btnEl.innerHTML = originalHTML;
+      }
+    }
+
+    function handleExportAllJson() {
+      if (!allFirestoreRecords.length) {
+        showToast("Tiada data untuk dimuat turun.", "warning");
+        return;
+      }
+      const activeCol = sanitizePath(firestoreCollection) || "portal_files";
+      const safeCol = activeCol.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const payload = allFirestoreRecords.map((r) => ({ id: r.id, ...(r.rawData || {}) }));
+      downloadJsonPayload(payload, `${safeCol}_semua.json`);
+      showToast(`${payload.length} rekod berjaya dimuat turun sebagai JSON.`, "success");
+    }
 
         li.appendChild(leftDiv);
         li.appendChild(actionDiv);
@@ -1313,7 +1567,8 @@ service firebase.storage {
 
       try {
         if (!db) throw new Error("Firestore belum sedia.");
-        await addDoc(collection(db, FIRESTORE_COLLECTION), {
+        const activeCol = sanitizePath(firestoreCollection) || "portal_files";
+        await addDoc(collection(db, activeCol), {
           name,
           folder,
           url,
@@ -1324,7 +1579,7 @@ service firebase.storage {
           updatedAt: serverTimestamp()
         });
         closeAddLinkModal();
-        showToast(`Pautan "${name}" berjaya disimpan ke Firestore!`, "success");
+        showToast(`Pautan "${name}" berjaya disimpan ke koleksi "${activeCol}"!`, "success");
         loadFolder(currentPath);
       } catch (err) {
         console.error("Gagal menambah pautan:", err);
@@ -1345,7 +1600,8 @@ service firebase.storage {
       pendingDeleteId = null;
       try {
         if (!db) throw new Error("Firestore belum sedia.");
-        await deleteDoc(doc(db, FIRESTORE_COLLECTION, file.id));
+        const activeCol = sanitizePath(firestoreCollection) || "portal_files";
+        await deleteDoc(doc(db, activeCol, file.id));
         showToast(`"${file.name}" telah dipadam daripada Firestore.`, "warning");
         loadFolder(currentPath);
       } catch (err) {
@@ -1360,14 +1616,17 @@ service firebase.storage {
     function syncRulesPreview() {
       const selected = el.cfgSourceMode.value;
       if (selected === "firestore") {
+        const previewCol = sanitizePath(el.cfgCollectionName.value) || "portal_files";
         el.rulesTitle.textContent = "Cloud Firestore Rules (Pelan Spark — Wajib)";
-        el.rulesSnippet.textContent = FIRESTORE_RULES_TEXT;
+        el.rulesSnippet.textContent = getFirestoreRulesText(previewCol);
         el.storageBucketGroup.classList.add("opacity-50");
+        el.collectionNameGroup.classList.remove("hidden");
         el.rootFolderGroup.classList.add("hidden");
       } else {
         el.rulesTitle.textContent = "Firebase Storage Rules (Pelan Blaze — Wajib)";
         el.rulesSnippet.textContent = STORAGE_RULES_TEXT;
         el.storageBucketGroup.classList.remove("opacity-50");
+        el.collectionNameGroup.classList.add("hidden");
         el.rootFolderGroup.classList.remove("hidden");
       }
     }
@@ -1379,6 +1638,7 @@ service firebase.storage {
       el.cfgProjectId.value = firebaseConfig.projectId || "";
       el.cfgStorageBucket.value = firebaseConfig.storageBucket || "";
       el.cfgAppId.value = firebaseConfig.appId || "";
+      el.cfgCollectionName.value = firestoreCollection || "portal_files";
       el.cfgRootFolder.value = rootFolder || "";
       syncRulesPreview();
       el.settingsModal.classList.remove("hidden");
@@ -1397,11 +1657,13 @@ service firebase.storage {
         storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
         appId: el.cfgAppId.value.trim()
       };
+      firestoreCollection = sanitizePath(el.cfgCollectionName.value) || "portal_files";
       rootFolder = sanitizePath(el.cfgRootFolder.value);
 
       await saveLocalSettings({
         sourceMode,
         firebaseConfig,
+        firestoreCollection,
         rootFolder
       });
 
@@ -1420,6 +1682,7 @@ service firebase.storage {
           storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
           appId: el.cfgAppId.value.trim()
         },
+        firestoreCollection: sanitizePath(el.cfgCollectionName.value) || "portal_files",
         rootFolder: sanitizePath(el.cfgRootFolder.value),
         exportedAt: new Date().toISOString(),
         version: APP_VERSION
@@ -1450,8 +1713,8 @@ service firebase.storage {
             el.cfgApiKey.value = data.firebaseConfig.apiKey || "";
             el.cfgAuthDomain.value = data.firebaseConfig.authDomain || "";
             el.cfgProjectId.value = data.firebaseConfig.projectId || "";
-            el.cfgStorageBucket.value = sanitizeStorageBucket(data.firebaseConfig.storageBucket || "");
-            el.cfgAppId.value = data.firebaseConfig.appId || "";
+          if (typeof data.firestoreCollection === "string" && data.firestoreCollection.trim()) {
+            el.cfgCollectionName.value = sanitizePath(data.firestoreCollection);
           }
           if (typeof data.rootFolder === "string") {
             el.cfgRootFolder.value = sanitizePath(data.rootFolder);
@@ -1471,6 +1734,7 @@ service firebase.storage {
       await clearLocalSettings();
       sourceMode = "firestore";
       firebaseConfig = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", appId: "" };
+      firestoreCollection = "portal_files";
       rootFolder = "";
       openSettingsModal();
       showToast("Simpanan profil pelayar ini telah dipadam.", "warning");
@@ -1480,7 +1744,7 @@ service firebase.storage {
     async function handleQuickSwitchBucket() {
       if (!suggestedAltBucket) return;
       firebaseConfig.storageBucket = suggestedAltBucket;
-      await saveLocalSettings({ sourceMode, firebaseConfig, rootFolder });
+      await saveLocalSettings({ sourceMode, firebaseConfig, firestoreCollection, rootFolder });
       showToast(`Menukar Storage Bucket ke ${suggestedAltBucket}...`, "info");
       if (firebaseApp) {
         storage = getStorage(firebaseApp, `gs://${suggestedAltBucket}`);
@@ -1493,7 +1757,8 @@ service firebase.storage {
     // =========================================================================
     // 10. PENGIKAT ACARA (EVENT LISTENERS) & PERMULAAN
     // =========================================================================
-    el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
+    el.btnGoogleLogin.addEventListener("click", () => handleGoogleLogin(false));
+    el.btnSwitchGoogleAccount.addEventListener("click", () => handleGoogleLogin(true));
     el.btnLogoutNav.addEventListener("click", handleLogout);
     el.btnOpenSettings.addEventListener("click", openSettingsModal);
     el.btnOpenConfigHint.addEventListener("click", openSettingsModal);
@@ -1502,10 +1767,12 @@ service firebase.storage {
     el.btnCancelSettings.addEventListener("click", closeSettingsModal);
     el.btnSaveSettings.addEventListener("click", handleSaveSettings);
     el.cfgSourceMode.addEventListener("change", syncRulesPreview);
+    el.cfgCollectionName.addEventListener("input", syncRulesPreview);
     el.btnExportConfig.addEventListener("click", handleExportSettings);
     el.inputImportConfig.addEventListener("change", handleImportSettings);
     el.btnResetLocal.addEventListener("click", handleResetLocalSettings);
 
+    el.btnExportAllJson.addEventListener("click", handleExportAllJson);
     el.btnOpenAddLink.addEventListener("click", openAddLinkModal);
     el.btnCloseAddLink.addEventListener("click", closeAddLinkModal);
     el.btnCancelAddLink.addEventListener("click", closeAddLinkModal);
@@ -1546,7 +1813,24 @@ service firebase.storage {
       if (e.target === el.addLinkModal) closeAddLinkModal();
     });
 
+    // Kemas kini masa akses terakhir secara berkala apabila pengguna aktif
+    ["click", "keydown", "touchstart", "mousemove"].forEach((evtName) => {
+      window.addEventListener(evtName, () => {
+        if (currentUser) updateLastAccessTime(false);
+      }, { passive: true });
+    });
+
+    // Semak timeout segera apabila pengguna kembali membuka tab pelayar
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentUser) {
+        enforceSessionTimeout().then((expired) => {
+          if (!expired) updateLastAccessTime(true);
+        });
+      }
+    });
+
     async function initApp() {
+      loadLastGoogleEmail();
       const saved = await loadLocalSettings();
       if (saved) {
         if (saved.sourceMode === "firestore" || saved.sourceMode === "storage") {
