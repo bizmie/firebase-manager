@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Muat Turun Firebase Storage</title>
+  <title>Portal Muat Turun Firebase</title>
   <!-- Muatkan Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Muatkan fon Inter -->
@@ -11,68 +11,114 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Gaya asas sandaran supaya paparan sentiasa kemas walaupun CDN lambat dimuatkan */
+    /* Gaya sandaran lengkap supaya paparan sentiasa kemas walaupun Tailwind CDN lambat/disekat */
     *, *::before, *::after {
       box-sizing: border-box;
     }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    html, body {
       margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background-color: #f8fafc;
       color: #1e293b;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
     .hidden {
       display: none !important;
     }
-    /* Animasi lancar untuk notifikasi toast */
+    svg {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    button, input, select {
+      font-family: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    /* Sandaran susun atur asas */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-container {
+      width: 100%;
+      max-width: 1024px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card-surface {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+    }
     @keyframes slideUp {
-      from { opacity: 0; transform: translateY(16px); }
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .toast-enter {
       animation: slideUp 0.25s ease-out forwards;
     }
+    @keyframes spinAnim {
+      to { transform: rotate(360deg); }
+    }
+    .spin-fallback {
+      animation: spinAnim 0.9s linear infinite;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="app-shell bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- ==================== BAR NAVIGASI ATAS ==================== -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Logo & Tajuk -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
           </svg>
         </div>
         <div class="truncate">
-          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Portal Muat Turun</h1>
-          <p class="text-xs text-slate-500 hidden sm:block">Akses Fail Firebase Storage</p>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate m-0">Portal Muat Turun</h1>
+          <p id="header-subtitle" class="text-xs text-slate-500 hidden sm:block m-0">Akses Fail Firebase &amp; Firestore</p>
         </div>
       </div>
 
       <!-- Kawalan Kanan: Mod, Tetapan & Log Keluar -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button id="btn-mode-badge" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-amber-100 text-amber-800 hover:bg-amber-200"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-100 text-amber-800 hover:bg-amber-200 border-0"
           title="Klik untuk tukar tetapan Firebase">
-          <span id="mode-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="mode-dot" class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
           <span id="mode-label">Mod Demo</span>
         </button>
 
         <button id="btn-open-settings" type="button"
-          class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+          class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition bg-transparent border-0"
           title="Tetapan Konfigurasi Firebase" aria-label="Tetapan">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
         </button>
 
         <button id="btn-logout-nav" type="button"
-          class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition border-0">
+          <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
           </svg>
           <span class="hidden sm:inline">Log Keluar</span>
@@ -82,25 +128,25 @@
   </header>
 
   <!-- ==================== KANDUNGAN UTAMA ==================== -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+  <main class="app-container flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
     <!-- SKRIN LOG MASUK (AKAUN GOOGLE SAHAJA) -->
     <section id="login-section" class="max-w-md mx-auto mt-4 sm:mt-8">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="card-surface bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="text-center mb-6">
           <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
             </svg>
           </div>
-          <h2 class="text-xl font-bold text-slate-900">Log Masuk Pengguna</h2>
-          <p class="text-sm text-slate-500 mt-1">Gunakan akaun Google anda untuk mengakses fail muat turun.</p>
+          <h2 class="text-xl font-bold text-slate-900 m-0">Log Masuk Pengguna</h2>
+          <p class="text-sm text-slate-500 mt-1 mb-0">Gunakan akaun Google anda untuk mengakses fail muat turun.</p>
         </div>
 
         <!-- Notis Mod Demo -->
         <div id="demo-hint-box" class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
-          <p class="font-semibold mb-1">Mod Previu (Demo) Aktif</p>
-          <p>Klik butang <strong>Log Masuk dengan Google</strong> terus untuk mencuba senarai fail simulasi, atau tekan ikon <strong>Tetapan (⚙️)</strong> di atas untuk menyambung ke projek Firebase sebenar anda.</p>
+          <p class="font-semibold mb-1 mt-0">Mod Previu (Demo) Aktif</p>
+          <p class="m-0">Klik butang <strong>Log Masuk dengan Google</strong> untuk mencuba senarai fail simulasi, atau tekan ikon <strong>Tetapan (⚙️)</strong> di atas untuk menyambung ke <strong>Cloud Firestore (Pelan Spark Percuma)</strong> atau Firebase Storage anda.</p>
         </div>
 
         <p id="login-error" class="hidden mb-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3"></p>
@@ -108,7 +154,7 @@
         <!-- Butang Log Masuk Google -->
         <button type="button" id="btn-google-login"
           class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-sm border border-slate-300 shadow-sm transition flex items-center justify-center gap-3">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <svg width="20" height="20" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -117,7 +163,7 @@
           <span id="google-login-text">Log Masuk dengan Google</span>
         </button>
 
-        <p class="text-[11px] text-center text-slate-400 mt-4">
+        <p class="text-[11px] text-center text-slate-400 mt-4 mb-0">
           Akses dihadkan kepada pengguna yang disahkan melalui Google Sign-In.
         </p>
       </div>
@@ -127,18 +173,26 @@
     <section id="dashboard-section" class="hidden space-y-5">
 
       <!-- Maklumat Pengguna & Ringkasan -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Akaun Aktif</p>
-          <p id="user-email-display" class="text-base font-bold text-slate-900 mt-0.5 break-all"></p>
+      <div class="card-surface bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider m-0">Akaun Aktif</p>
+          <p id="user-email-display" class="text-base font-bold text-slate-900 mt-0.5 mb-0 break-all"></p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <div class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700">
             <span id="stat-folders">0</span> Folder &bull; <span id="stat-files">0</span> Fail
           </div>
+          <!-- Butang Tambah Pautan (Untuk Mod Firestore / Demo) -->
+          <button id="btn-open-add-link" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-sm transition border-0">
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Tambah Pautan</span>
+          </button>
           <button id="btn-refresh" type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition">
-            <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition border-0">
+            <svg id="refresh-icon" width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
             <span>Muat Semula</span>
@@ -147,14 +201,14 @@
       </div>
 
       <!-- Bar Navigasi Folder (Breadcrumbs) & Carian -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+      <div class="card-surface bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <!-- Breadcrumbs -->
         <div class="flex items-center gap-1.5 text-sm overflow-x-auto pb-1" id="breadcrumbs"></div>
 
         <!-- Carian & Penapis -->
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg width="16" height="16" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
             <input type="text" id="search-input" placeholder="Cari nama fail atau folder..."
@@ -162,82 +216,82 @@
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-buttons">
-            <button type="button" data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0">Semua</button>
-            <button type="button" data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">PDF</button>
-            <button type="button" data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Gambar</button>
-            <button type="button" data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Dokumen/Data</button>
+            <button type="button" data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0 border-0">Semua</button>
+            <button type="button" data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">PDF</button>
+            <button type="button" data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Gambar</button>
+            <button type="button" data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Dokumen/Data</button>
           </div>
         </div>
       </div>
 
       <!-- Senarai Fail & Folder -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="card-surface bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <!-- Keadaan Memuatkan -->
         <div id="loading-state" class="hidden p-10 text-center">
-          <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-3"></div>
-          <p class="text-sm font-medium text-slate-600">Mengambil senarai fail daripada Storage...</p>
+          <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin spin-fallback mx-auto mb-3"></div>
+          <p id="loading-text" class="text-sm font-medium text-slate-600 m-0">Mengambil senarai fail...</p>
         </div>
 
         <!-- Keadaan Kosong -->
         <div id="empty-state" class="hidden p-10 text-center">
           <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
             </svg>
           </div>
-          <p class="text-sm font-semibold text-slate-700">Tiada fail ditemui</p>
-          <p class="text-xs text-slate-500 mt-1">Folder ini kosong atau tiada padanan dengan carian anda.</p>
+          <p class="text-sm font-semibold text-slate-700 m-0">Tiada fail ditemui</p>
+          <p id="empty-hint" class="text-xs text-slate-500 mt-1 mb-0">Folder ini kosong atau tiada padanan dengan carian anda.</p>
         </div>
 
-        <!-- Keadaan Ralat Storage (Paparan Diagnostik & Tukar Bucket Pantas) -->
+        <!-- Keadaan Ralat (Paparan Diagnostik & Tukar Bucket Pantas) -->
         <div id="error-state" class="hidden p-8 text-center">
           <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
             </svg>
           </div>
-          <p id="error-title" class="text-sm font-bold text-slate-800">Gagal memuatkan senarai fail</p>
+          <p id="error-title" class="text-sm font-bold text-slate-800 m-0">Gagal memuatkan senarai fail</p>
           <p id="error-detail" class="text-xs text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed"></p>
           <p id="error-code" class="hidden mt-3 inline-block px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono text-red-700 break-all"></p>
           <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <button id="btn-switch-bucket" type="button" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition"></button>
-            <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Cuba Semula</button>
-            <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Semak Tetapan</button>
+            <button id="btn-switch-bucket" type="button" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition border-0"></button>
+            <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition border-0">Cuba Semula</button>
+            <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border-0">Semak Tetapan</button>
           </div>
         </div>
 
         <!-- Bekas Senarai -->
-        <ul id="file-list" class="divide-y divide-slate-100"></ul>
+        <ul id="file-list" class="divide-y divide-slate-100 m-0 p-0 list-none"></ul>
       </div>
     </section>
   </main>
 
   <!-- ==================== FOOTER VERSI APLIKASI ==================== -->
   <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
-      <span>Portal Muat Turun Firebase Storage</span>
-      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v1.7</span>
+    <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
+      <span>Portal Muat Turun Firebase</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v1.9</span>
     </div>
   </footer>
 
   <!-- ==================== MODAL TETAPAN FIREBASE ==================== -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="settings-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-bold text-slate-900">Tetapan Sambungan Firebase</h3>
-        <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <h3 class="font-bold text-slate-900 m-0">Tetapan Sambungan Firebase</h3>
+        <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
           </svg>
         </button>
       </div>
 
       <div class="p-6 overflow-y-auto space-y-4 text-sm">
-        <!-- Pilihan Mod -->
+        <!-- Pilihan Mod Demo -->
         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
           <div>
-            <p class="font-semibold text-slate-800">Mod Demo (Simulasi)</p>
-            <p class="text-xs text-slate-500">Nyahaktifkan untuk guna Firebase sebenar anda.</p>
+            <p class="font-semibold text-slate-800 m-0">Mod Demo (Simulasi)</p>
+            <p class="text-xs text-slate-500 m-0">Nyahaktifkan untuk guna projek Firebase sebenar anda.</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" id="toggle-demo-mode" class="sr-only peer" checked>
@@ -247,32 +301,41 @@
 
         <!-- Borang Konfigurasi Firebase -->
         <div id="firebase-config-fields" class="space-y-3 opacity-50 pointer-events-none transition">
+          <!-- Pilihan Sumber Data: Firestore (Spark) vs Storage (Blaze) -->
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">API Key</label>
+            <label for="cfg-sourceMode" class="block text-xs font-semibold text-slate-700 mb-1">Sumber Senarai Fail</label>
+            <select id="cfg-sourceMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white">
+              <option value="firestore">Cloud Firestore — Pelan Spark (100% Percuma, Tanpa Kad)</option>
+              <option value="storage">Firebase Storage — Pelan Blaze (Simpan Fail Fizikal)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="cfg-apiKey" class="block text-xs font-semibold text-slate-700 mb-1">API Key</label>
             <input type="text" id="cfg-apiKey" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Auth Domain</label>
+              <label for="cfg-authDomain" class="block text-xs font-semibold text-slate-700 mb-1">Auth Domain</label>
               <input type="text" id="cfg-authDomain" placeholder="projek.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Project ID</label>
+              <label for="cfg-projectId" class="block text-xs font-semibold text-slate-700 mb-1">Project ID</label>
               <input type="text" id="cfg-projectId" placeholder="projek-anda" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Storage Bucket</label>
+            <div id="storage-bucket-group">
+              <label for="cfg-storageBucket" class="block text-xs font-semibold text-slate-700 mb-1">Storage Bucket <span class="text-slate-400 font-normal">(Blaze)</span></label>
               <input type="text" id="cfg-storageBucket" placeholder="projek.firebasestorage.app" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">App ID</label>
+              <label for="cfg-appId" class="block text-xs font-semibold text-slate-700 mb-1">App ID</label>
               <input type="text" id="cfg-appId" placeholder="1:12345:web:abcde" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
             </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Folder Permulaan (Pilihan)</label>
+          <div id="root-folder-group">
+            <label for="cfg-rootFolder" class="block text-xs font-semibold text-slate-700 mb-1">Folder Permulaan (Pilihan)</label>
             <input type="text" id="cfg-rootFolder" placeholder="Contoh: dokumen (biarkan kosong untuk Root)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
           </div>
         </div>
@@ -280,50 +343,92 @@
         <!-- Simpanan Tetapan Tempatan PC -->
         <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
           <div>
-            <p class="text-xs font-semibold text-blue-900">Simpanan Tempatan PC</p>
-            <p class="text-[11px] text-blue-700">Tetapan disimpan secara automatik pada PC ini. Anda juga boleh sandarkan ke fail.</p>
+            <p class="text-xs font-semibold text-blue-900 m-0">Simpanan Tempatan PC</p>
+            <p class="text-[11px] text-blue-700 m-0">Tetapan disimpan secara automatik pada PC ini. Anda juga boleh sandarkan ke fail.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-export-config" type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Eksport (.json)</span>
             </button>
             <label for="input-import-config"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
               <span>Import (.json)</span>
             </label>
             <input type="file" id="input-import-config" accept="application/json,.json" class="hidden">
             <button id="btn-reset-local" type="button"
-              class="ml-auto px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+              class="ml-auto px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold transition bg-transparent border-0">
               Padam Simpanan
             </button>
           </div>
         </div>
 
-        <!-- Panduan Security Rules -->
+        <!-- Panduan Security Rules (Dinamik ikut sumber dipilih) -->
         <div class="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-xs">
           <div class="flex items-center justify-between mb-2">
-            <span class="font-semibold text-slate-300">Firebase Storage Rules (Wajib)</span>
-            <button id="btn-copy-rules" type="button" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-medium transition">Salin Rules</button>
+            <span id="rules-title" class="font-semibold text-slate-300">Cloud Firestore Rules (Wajib)</span>
+            <button id="btn-copy-rules" type="button" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-medium transition border-0">Salin Rules</button>
           </div>
-          <pre id="rules-snippet" class="font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read: if request.auth != null;
-      allow write: if false;
-    }
-  }
-}</pre>
+          <pre id="rules-snippet" class="font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed m-0"></pre>
         </div>
       </div>
 
       <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
-        <button id="btn-cancel-settings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition">Batal</button>
-        <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">Simpan &amp; Guna</button>
+        <button id="btn-cancel-settings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition bg-transparent border-0">Batal</button>
+        <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition border-0">Simpan &amp; Guna</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH PAUTAN (FIRESTORE / DEMO) ==================== -->
+  <div id="add-link-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 m-0">Tambah Pautan Muat Turun</h3>
+        <button id="btn-close-add-link" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="add-link-form" class="p-6 space-y-3.5 text-sm">
+        <div>
+          <label for="link-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Fail *</label>
+          <input type="text" id="link-name" required placeholder="Contoh: Borang_Permohonan_2026.pdf"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+        </div>
+        <div>
+          <label for="link-url" class="block text-xs font-semibold text-slate-700 mb-1">Pautan Muat Turun (Google Drive / Dropbox / GitHub) *</label>
+          <input type="url" id="link-url" required placeholder="https://drive.google.com/file/d/..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="link-folder" class="block text-xs font-semibold text-slate-700 mb-1">Folder (Pilihan)</label>
+            <input type="text" id="link-folder" placeholder="Contoh: Dokumen Rasmi"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+          </div>
+          <div>
+            <label for="link-size" class="block text-xs font-semibold text-slate-700 mb-1">Saiz (Pilihan)</label>
+            <input type="text" id="link-size" placeholder="Contoh: 2.4 MB"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+          </div>
+        </div>
+        <div>
+          <label for="link-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori Fail</label>
+          <select id="link-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="pdf">PDF</option>
+            <option value="image">Gambar</option>
+            <option value="doc">Dokumen / Data / Lain-lain</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btn-cancel-add-link" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition bg-transparent border-0">Batal</button>
+          <button id="btn-submit-add-link" type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition border-0">Simpan Pautan</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -335,19 +440,42 @@ service firebase.storage {
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getStorage, ref, listAll, getDownloadURL, getMetadata } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+    import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    const APP_VERSION = "v1.7";
+    const APP_VERSION = "v1.9";
     document.getElementById("app-version-badge").textContent = APP_VERSION;
 
     const DB_NAME = "FirebasePortalLocalDB";
     const DB_STORE = "settings";
     const DB_KEY = "portalConfig";
     const LS_FALLBACK_KEY = "firebase_portal_config_v1";
+    const FIRESTORE_COLLECTION = "portal_files";
+
+    const FIRESTORE_RULES_TEXT = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /portal_files/{docId} {
+      // Benarkan pengguna log masuk Google membaca & mengurus pautan
+      allow read, write: if request.auth != null;
+    }
+  }
+}`;
+
+    const STORAGE_RULES_TEXT = `rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}`;
 
     let isDemoMode = true;
+    let sourceMode = "firestore"; // "firestore" (Spark) atau "storage" (Blaze)
     let firebaseConfig = {
       apiKey: "",
       authDomain: "",
@@ -360,86 +488,84 @@ service firebase.storage {
     let firebaseApp = null;
     let auth = null;
     let storage = null;
+    let db = null;
     let authUnsubscribe = null;
 
     let currentUser = null;
     let currentPath = "";
     let currentFolders = [];
     let currentFiles = [];
+    let allFirestoreRecords = [];
     let activeFilter = "all";
     let searchQuery = "";
     let suggestedAltBucket = null;
+    let pendingDeleteId = null;
 
     // =========================================================================
     // 2. DATA SIMULASI (MOD DEMO)
     // =========================================================================
-    const DEMO_STORAGE = {
-      "": {
-        folders: [
-          { name: "Dokumen Rasmi", fullPath: "Dokumen Rasmi" },
-          { name: "Aset Media", fullPath: "Aset Media" }
-        ],
-        files: [
-          {
-            name: "Panduan_Pengguna_Portal.pdf",
-            fullPath: "Panduan_Pengguna_Portal.pdf",
-            size: 1458200,
-            updated: "2026-12-10T09:30:00Z",
-            contentType: "application/pdf"
-          },
-          {
-            name: "Senarai_Semak_2026.csv",
-            fullPath: "Senarai_Semak_2026.csv",
-            size: 48200,
-            updated: "2026-12-14T15:12:00Z",
-            contentType: "text/csv"
-          }
-        ]
+    let demoRecords = [
+      {
+        id: "demo-1",
+        name: "Panduan_Pengguna_Portal.pdf",
+        folder: "",
+        url: "",
+        sizeText: "1.4 MB",
+        category: "pdf",
+        updated: "2026-12-10T09:30:00Z"
       },
-      "Dokumen Rasmi": {
-        folders: [],
-        files: [
-          {
-            name: "Laporan_Tahunan_2026.pdf",
-            fullPath: "Dokumen Rasmi/Laporan_Tahunan_2026.pdf",
-            size: 3820100,
-            updated: "2026-12-01T08:00:00Z",
-            contentType: "application/pdf"
-          },
-          {
-            name: "Minit_Mesyuarat_Disember.docx",
-            fullPath: "Dokumen Rasmi/Minit_Mesyuarat_Disember.docx",
-            size: 215400,
-            updated: "2026-12-12T11:45:00Z",
-            contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          }
-        ]
+      {
+        id: "demo-2",
+        name: "Senarai_Semak_2026.csv",
+        folder: "",
+        url: "",
+        sizeText: "48.2 KB",
+        category: "doc",
+        updated: "2026-12-14T15:12:00Z"
       },
-      "Aset Media": {
-        folders: [],
-        files: [
-          {
-            name: "Logo_Rasmi_Syarikat.png",
-            fullPath: "Aset Media/Logo_Rasmi_Syarikat.png",
-            size: 540200,
-            updated: "2026-11-28T14:20:00Z",
-            contentType: "image/png"
-          },
-          {
-            name: "Banner_Pelancaran.jpg",
-            fullPath: "Aset Media/Banner_Pelancaran.jpg",
-            size: 1920500,
-            updated: "2026-12-05T16:10:00Z",
-            contentType: "image/jpeg"
-          }
-        ]
+      {
+        id: "demo-3",
+        name: "Laporan_Tahunan_2026.pdf",
+        folder: "Dokumen Rasmi",
+        url: "",
+        sizeText: "3.8 MB",
+        category: "pdf",
+        updated: "2026-12-01T08:00:00Z"
+      },
+      {
+        id: "demo-4",
+        name: "Minit_Mesyuarat_Disember.docx",
+        folder: "Dokumen Rasmi",
+        url: "",
+        sizeText: "215 KB",
+        category: "doc",
+        updated: "2026-12-12T11:45:00Z"
+      },
+      {
+        id: "demo-5",
+        name: "Logo_Rasmi_Syarikat.png",
+        folder: "Aset Media",
+        url: "",
+        sizeText: "540 KB",
+        category: "image",
+        updated: "2026-11-28T14:20:00Z"
+      },
+      {
+        id: "demo-6",
+        name: "Banner_Pelancaran.jpg",
+        folder: "Aset Media",
+        url: "",
+        sizeText: "1.9 MB",
+        category: "image",
+        updated: "2026-12-05T16:10:00Z"
       }
-    };
+    ];
 
     // =========================================================================
     // 3. RUJUKAN ELEMEN DOM
     // =========================================================================
     const el = {
+      headerSubtitle: document.getElementById("header-subtitle"),
       modeBadge: document.getElementById("btn-mode-badge"),
       modeDot: document.getElementById("mode-dot"),
       modeLabel: document.getElementById("mode-label"),
@@ -456,6 +582,7 @@ service firebase.storage {
       userEmailDisplay: document.getElementById("user-email-display"),
       statFolders: document.getElementById("stat-folders"),
       statFiles: document.getElementById("stat-files"),
+      btnOpenAddLink: document.getElementById("btn-open-add-link"),
       btnRefresh: document.getElementById("btn-refresh"),
       refreshIcon: document.getElementById("refresh-icon"),
       breadcrumbs: document.getElementById("breadcrumbs"),
@@ -463,7 +590,9 @@ service firebase.storage {
       filterButtons: document.querySelectorAll(".filter-btn"),
 
       loadingState: document.getElementById("loading-state"),
+      loadingText: document.getElementById("loading-text"),
       emptyState: document.getElementById("empty-state"),
+      emptyHint: document.getElementById("empty-hint"),
       errorState: document.getElementById("error-state"),
       errorTitle: document.getElementById("error-title"),
       errorDetail: document.getElementById("error-detail"),
@@ -479,23 +608,38 @@ service firebase.storage {
       btnSaveSettings: document.getElementById("btn-save-settings"),
       toggleDemoMode: document.getElementById("toggle-demo-mode"),
       firebaseConfigFields: document.getElementById("firebase-config-fields"),
+      cfgSourceMode: document.getElementById("cfg-sourceMode"),
       cfgApiKey: document.getElementById("cfg-apiKey"),
       cfgAuthDomain: document.getElementById("cfg-authDomain"),
       cfgProjectId: document.getElementById("cfg-projectId"),
       cfgStorageBucket: document.getElementById("cfg-storageBucket"),
+      storageBucketGroup: document.getElementById("storage-bucket-group"),
       cfgAppId: document.getElementById("cfg-appId"),
       cfgRootFolder: document.getElementById("cfg-rootFolder"),
+      rootFolderGroup: document.getElementById("root-folder-group"),
       btnExportConfig: document.getElementById("btn-export-config"),
       inputImportConfig: document.getElementById("input-import-config"),
       btnResetLocal: document.getElementById("btn-reset-local"),
+      rulesTitle: document.getElementById("rules-title"),
       btnCopyRules: document.getElementById("btn-copy-rules"),
       rulesSnippet: document.getElementById("rules-snippet"),
+
+      addLinkModal: document.getElementById("add-link-modal"),
+      btnCloseAddLink: document.getElementById("btn-close-add-link"),
+      btnCancelAddLink: document.getElementById("btn-cancel-add-link"),
+      addLinkForm: document.getElementById("add-link-form"),
+      linkName: document.getElementById("link-name"),
+      linkUrl: document.getElementById("link-url"),
+      linkFolder: document.getElementById("link-folder"),
+      linkSize: document.getElementById("link-size"),
+      linkCategory: document.getElementById("link-category"),
+      btnSubmitAddLink: document.getElementById("btn-submit-add-link"),
 
       toastContainer: document.getElementById("toast-container")
     };
 
     // =========================================================================
-    // 4. UTILITI (TOAST, FORMAT SAIZ, TARIKH, SANITASI BUCKET & SALIN)
+    // 4. UTILITI
     // =========================================================================
     function showToast(message, type = "info") {
       const colors = {
@@ -523,10 +667,11 @@ service firebase.storage {
       return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
     }
 
-    function formatDate(isoStr) {
-      if (!isoStr) return "-";
+    function formatDate(val) {
+      if (!val) return "-";
       try {
-        const d = new Date(isoStr);
+        const d = typeof val?.toDate === "function" ? val.toDate() : new Date(val);
+        if (isNaN(d.getTime())) return "-";
         return d.toLocaleDateString("ms-MY", { day: "2-digit", month: "short", year: "numeric" });
       } catch {
         return "-";
@@ -538,7 +683,7 @@ service firebase.storage {
       return raw.trim().replace(/^gs:\/\//i, "").replace(/\/+$/, "");
     }
 
-    function sanitizeRootFolder(raw) {
+    function sanitizePath(raw) {
       if (!raw) return "";
       return raw.trim().replace(/^\/+|\/+$/g, "");
     }
@@ -554,7 +699,8 @@ service firebase.storage {
       return null;
     }
 
-    function getFileCategory(name = "", contentType = "") {
+    function getFileCategory(name = "", contentType = "", explicitCat = "") {
+      if (explicitCat && ["pdf", "image", "doc"].includes(explicitCat)) return explicitCat;
       const lower = name.toLowerCase();
       if (contentType.includes("pdf") || lower.endsWith(".pdf")) return "pdf";
       if (contentType.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(lower)) return "image";
@@ -588,9 +734,9 @@ service firebase.storage {
         }
         const request = indexedDB.open(DB_NAME, 1);
         request.onupgradeneeded = (event) => {
-          const db = event.target.result;
-          if (!db.objectStoreNames.contains(DB_STORE)) {
-            db.createObjectStore(DB_STORE);
+          const idb = event.target.result;
+          if (!idb.objectStoreNames.contains(DB_STORE)) {
+            idb.createObjectStore(DB_STORE);
           }
         };
         request.onsuccess = () => resolve(request.result);
@@ -600,14 +746,14 @@ service firebase.storage {
 
     async function saveLocalSettings(data) {
       try {
-        const db = await openLocalSettingsDB();
+        const idb = await openLocalSettingsDB();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(DB_STORE, "readwrite");
+          const tx = idb.transaction(DB_STORE, "readwrite");
           tx.objectStore(DB_STORE).put(data, DB_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
-        db.close();
+        idb.close();
       } catch (err) {
         console.warn("IndexedDB simpanan gagal, guna localStorage:", err);
       }
@@ -620,14 +766,14 @@ service firebase.storage {
 
     async function loadLocalSettings() {
       try {
-        const db = await openLocalSettingsDB();
+        const idb = await openLocalSettingsDB();
         const result = await new Promise((resolve, reject) => {
-          const tx = db.transaction(DB_STORE, "readonly");
+          const tx = idb.transaction(DB_STORE, "readonly");
           const req = tx.objectStore(DB_STORE).get(DB_KEY);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
-        db.close();
+        idb.close();
         if (result) return result;
       } catch (err) {
         console.warn("IndexedDB bacaan gagal, cuba localStorage:", err);
@@ -642,14 +788,14 @@ service firebase.storage {
 
     async function clearLocalSettings() {
       try {
-        const db = await openLocalSettingsDB();
+        const idb = await openLocalSettingsDB();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(DB_STORE, "readwrite");
+          const tx = idb.transaction(DB_STORE, "readwrite");
           tx.objectStore(DB_STORE).delete(DB_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
-        db.close();
+        idb.close();
       } catch {
         // Abaikan
       }
@@ -661,19 +807,30 @@ service firebase.storage {
     }
 
     // =========================================================================
-    // 6. INISIALISASI FIREBASE & PENGURUSAN AUTENTIKASI GOOGLE
+    // 6. INISIALISASI FIREBASE & AUTENTIKASI GOOGLE
     // =========================================================================
     function updateModeUI() {
       if (isDemoMode) {
-        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-amber-100 text-amber-800 hover:bg-amber-200";
-        el.modeDot.className = "w-2 h-2 rounded-full bg-amber-500";
+        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-100 text-amber-800 hover:bg-amber-200 border-0";
+        el.modeDot.className = "w-2 h-2 rounded-full bg-amber-500 inline-block";
         el.modeLabel.textContent = "Mod Demo";
+        el.headerSubtitle.textContent = "Mod Simulasi (Previu)";
         el.demoHintBox.classList.remove("hidden");
-      } else {
-        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-emerald-100 text-emerald-800 hover:bg-emerald-200";
-        el.modeDot.className = "w-2 h-2 rounded-full bg-emerald-500";
-        el.modeLabel.textContent = "Firebase Sebenar";
+        el.btnOpenAddLink.classList.remove("hidden");
+      } else if (sourceMode === "firestore") {
+        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-0";
+        el.modeDot.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block";
+        el.modeLabel.textContent = "Firestore (Spark)";
+        el.headerSubtitle.textContent = "Cloud Firestore (Pelan Spark Percuma)";
         el.demoHintBox.classList.add("hidden");
+        el.btnOpenAddLink.classList.remove("hidden");
+      } else {
+        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-indigo-100 text-indigo-800 hover:bg-indigo-200 border-0";
+        el.modeDot.className = "w-2 h-2 rounded-full bg-indigo-500 inline-block";
+        el.modeLabel.textContent = "Storage (Blaze)";
+        el.headerSubtitle.textContent = "Firebase Storage (Pelan Blaze)";
+        el.demoHintBox.classList.add("hidden");
+        el.btnOpenAddLink.classList.add("hidden");
       }
     }
 
@@ -695,7 +852,7 @@ service firebase.storage {
         ? `${user.displayName} (${user.email})`
         : user.email;
       el.loginError.classList.add("hidden");
-      currentPath = isDemoMode ? "" : sanitizeRootFolder(rootFolder);
+      currentPath = (!isDemoMode && sourceMode === "storage") ? sanitizePath(rootFolder) : "";
       loadFolder(currentPath);
     }
 
@@ -713,6 +870,7 @@ service firebase.storage {
         firebaseApp = null;
         auth = null;
         storage = null;
+        db = null;
       }
 
       updateModeUI();
@@ -730,9 +888,12 @@ service firebase.storage {
         appId: (firebaseConfig.appId || "").trim()
       };
 
-      if (!cleanConfig.apiKey || !cleanConfig.projectId || !cleanConfig.storageBucket) {
+      const needsBucket = sourceMode === "storage";
+      if (!cleanConfig.apiKey || !cleanConfig.projectId || (needsBucket && !cleanConfig.storageBucket)) {
         showLoginScreen();
-        el.loginError.textContent = "Konfigurasi Firebase belum lengkap. Sila isi API Key, Project ID dan Storage Bucket di Tetapan (⚙️).";
+        el.loginError.textContent = needsBucket
+          ? "Konfigurasi belum lengkap. Sila isi API Key, Project ID dan Storage Bucket di Tetapan (⚙️)."
+          : "Konfigurasi belum lengkap. Sila isi API Key dan Project ID di Tetapan (⚙️).";
         el.loginError.classList.remove("hidden");
         return;
       }
@@ -740,7 +901,11 @@ service firebase.storage {
       try {
         firebaseApp = initializeApp(cleanConfig, `portal-${Date.now()}`);
         auth = getAuth(firebaseApp);
-        storage = getStorage(firebaseApp, `gs://${cleanConfig.storageBucket}`);
+        if (sourceMode === "firestore") {
+          db = getFirestore(firebaseApp);
+        } else {
+          storage = getStorage(firebaseApp, `gs://${cleanConfig.storageBucket}`);
+        }
 
         authUnsubscribe = onAuthStateChanged(auth, (user) => {
           if (user) {
@@ -764,7 +929,7 @@ service firebase.storage {
 
       try {
         if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 450));
+          await new Promise((r) => setTimeout(r, 400));
           showDashboardScreen({
             displayName: "Pengguna Demo",
             email: "pengguna.demo@gmail.com"
@@ -818,7 +983,7 @@ service firebase.storage {
     }
 
     // =========================================================================
-    // 7. SENARAI FAIL, DIAGNOSTIK STORAGE, NAVIGASI FOLDER & MUAT TURUN
+    // 7. MUAT SENARAI FAIL (DEMO, FIRESTORE SPARK & STORAGE BLAZE)
     // =========================================================================
     async function diagnoseStorageBucket(bucket) {
       try {
@@ -857,24 +1022,85 @@ service firebase.storage {
       el.fileList.classList.toggle("hidden", state !== "list");
     }
 
+    function buildVirtualDirectory(records, path) {
+      const normalizedPath = sanitizePath(path);
+      const folderSet = new Set();
+      const filesInPath = [];
+
+      records.forEach((rec) => {
+        const recFolder = sanitizePath(rec.folder || "");
+        if (recFolder === normalizedPath) {
+          filesInPath.push(rec);
+        } else if (normalizedPath === "" && recFolder !== "") {
+          const topFolder = recFolder.split("/")[0];
+          folderSet.add(topFolder);
+        } else if (normalizedPath !== "" && recFolder.startsWith(normalizedPath + "/")) {
+          const rest = recFolder.slice(normalizedPath.length + 1);
+          const nextSeg = rest.split("/")[0];
+          if (nextSeg) folderSet.add(nextSeg);
+        }
+      });
+
+      const folders = Array.from(folderSet)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({
+          name,
+          fullPath: normalizedPath ? `${normalizedPath}/${name}` : name
+        }));
+
+      filesInPath.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      return { folders, files: filesInPath };
+    }
+
     async function loadFolder(path) {
-      currentPath = path || "";
+      currentPath = sanitizePath(path || "");
+      pendingDeleteId = null;
       renderBreadcrumbs();
       setListViewState("loading");
-      el.refreshIcon.classList.add("animate-spin");
+      el.refreshIcon.classList.add("animate-spin", "spin-fallback");
       el.btnSwitchBucket.classList.add("hidden");
       suggestedAltBucket = null;
 
       try {
+        // --- MOD DEMO ---
         if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 250));
-          const node = DEMO_STORAGE[currentPath] || { folders: [], files: [] };
-          currentFolders = [...node.folders];
-          currentFiles = [...node.files];
+          el.loadingText.textContent = "Memuatkan senarai fail demo...";
+          await new Promise((r) => setTimeout(r, 200));
+          const view = buildVirtualDirectory(demoRecords, currentPath);
+          currentFolders = view.folders;
+          currentFiles = view.files;
           renderList();
           return;
         }
 
+        // --- MOD CLOUD FIRESTORE (PELAN SPARK PERCUMA) ---
+        if (sourceMode === "firestore") {
+          el.loadingText.textContent = "Mengambil senarai pautan daripada Cloud Firestore...";
+          if (!db) throw new Error("Sambungan Cloud Firestore belum sedia.");
+
+          const snap = await getDocs(collection(db, FIRESTORE_COLLECTION));
+          allFirestoreRecords = snap.docs.map((d) => {
+            const data = d.data() || {};
+            return {
+              id: d.id,
+              name: data.name || "Fail Tanpa Nama",
+              folder: sanitizePath(data.folder || ""),
+              url: data.url || "",
+              sizeText: data.sizeText || "",
+              category: data.category || "",
+              updated: data.updatedAt || data.createdAt || ""
+            };
+          });
+
+          const view = buildVirtualDirectory(allFirestoreRecords, currentPath);
+          currentFolders = view.folders;
+          currentFiles = view.files;
+          renderList();
+          return;
+        }
+
+        // --- MOD FIREBASE STORAGE (PELAN BLAZE) ---
+        el.loadingText.textContent = "Mengambil senarai fail daripada Firebase Storage...";
         if (!storage) {
           throw new Error("Sambungan Firebase Storage belum sedia.");
         }
@@ -915,62 +1141,67 @@ service firebase.storage {
       } catch (err) {
         console.error("Ralat memuatkan senarai fail:", err);
         const code = err?.code || "unknown";
-        let httpStatus = err?.status_ || null;
-        let serverMsg = err?.serverResponse || err?.customData?.serverResponse || "";
 
-        const currentBucket = sanitizeStorageBucket(firebaseConfig.storageBucket) || "(kosong)";
-        suggestedAltBucket = getAlternativeBucket(currentBucket);
+        if (!isDemoMode && sourceMode === "firestore") {
+          let title = "Gagal memuatkan senarai daripada Cloud Firestore.";
+          let detail = "Pastikan Cloud Firestore sudah diaktifkan di Firebase Console > Build > Firestore Database dan Rules telah diterbitkan (Publish).";
 
-        // Jalankan ujian sambungan terus jika SDK memulangkan storage/unknown tanpa status HTTP
-        if (!isDemoMode && (!httpStatus || code === "storage/unknown") && currentBucket !== "(kosong)") {
-          const probe = await diagnoseStorageBucket(currentBucket);
-          if (probe.httpStatus) httpStatus = probe.httpStatus;
-          if (probe.message) serverMsg = probe.message;
-        }
+          if (code === "permission-denied") {
+            title = "Akses Firestore Ditolak (Security Rules)";
+            detail = "Firestore Rules menyekat akses baca. Buka Firebase Console > Firestore Database > Rules, tampalkan peraturan daripada tetingkap Tetapan (⚙️), dan klik Publish.";
+          } else if (code === "not-found" || code === "failed-precondition") {
+            title = "Pangkalan Data Firestore Belum Dicipta";
+            detail = "Buka Firebase Console > Build > Firestore Database dan klik 'Create database' terlebih dahulu (percuma pada pelan Spark).";
+          }
 
-        let title = "Gagal memuatkan senarai fail daripada Firebase Storage.";
-        let detail = "Sila pastikan Storage Bucket adalah tepat, Firebase Storage telah diaktifkan di Firebase Console, dan Security Rules membenarkan akses baca.";
+          el.errorTitle.textContent = title;
+          el.errorDetail.textContent = detail;
+          el.errorCode.textContent = `Projek: ${firebaseConfig.projectId || "-"} | Kod: ${code} | ${err?.message || ""}`.slice(0, 200);
+          el.errorCode.classList.remove("hidden");
+        } else {
+          let httpStatus = err?.status_ || null;
+          let serverMsg = err?.serverResponse || err?.customData?.serverResponse || "";
+          const currentBucket = sanitizeStorageBucket(firebaseConfig.storageBucket) || "(kosong)";
+          suggestedAltBucket = getAlternativeBucket(currentBucket);
 
-        if (code === "storage/unauthorized" || httpStatus === 403) {
-          title = "Akses Ditolak (Security Rules / HTTP 403)";
-          detail = "Bucket ditemui, tetapi Firebase Storage Rules anda menyekat akses baca/senarai. Pastikan peraturan 'allow read: if request.auth != null;' telah diterbitkan (Publish) di tab Storage > Rules.";
-        } else if (code === "storage/unauthenticated" || httpStatus === 401) {
-          title = "Pengesahan Diperlukan (HTTP 401)";
-          detail = "Sesi log masuk tidak disahkan. Sila log keluar dan log masuk semula dengan akaun Google anda.";
-        } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found" || httpStatus === 404) {
-          title = "Storage Bucket Tidak Wujud / Belum Diaktifkan (HTTP 404)";
-          detail = `Bucket "${currentBucket}" tidak ditemui di pelayan Google. Pastikan anda sudah menekan "Get Started" di Firebase Console > Build > Storage (nota: pelan Blaze diperlukan untuk mengaktifkan Storage) dan sahkan nama gs:// di bahagian atas halaman Storage.`;
-        } else if (httpStatus === 412) {
-          title = "Kebenaran Bucket Belum Lengkap (HTTP 412)";
-          detail = `Akaun servis Firebase Storage tidak mempunyai akses pada bucket "${currentBucket}". Buka Firebase Console > Storage untuk memautkan semula kebenaran bucket.`;
-        } else if (code === "storage/object-not-found") {
-          title = "Folder Tidak Ditemui";
-          detail = `Folder "${currentPath || "/"}" tidak wujud di dalam Storage Bucket anda. Cuba kosongkan ruangan "Folder Permulaan" di Tetapan.`;
-        } else if (code === "storage/unknown") {
-          title = "Ralat Pelayan Firebase Storage (storage/unknown)";
-          detail = `Gagal mencapai bucket "${currentBucket}". Punca paling biasa: (1) Nama Storage Bucket salah hujung (.appspot.com vs .firebasestorage.app), (2) Firebase Storage belum diaktifkan di Console, atau (3) Sekatan rangkaian/CORS.`;
-        }
+          if (!isDemoMode && (!httpStatus || code === "storage/unknown") && currentBucket !== "(kosong)") {
+            const probe = await diagnoseStorageBucket(currentBucket);
+            if (probe.httpStatus) httpStatus = probe.httpStatus;
+            if (probe.message) serverMsg = probe.message;
+          }
 
-        el.errorTitle.textContent = title;
-        el.errorDetail.textContent = detail;
+          let title = "Gagal memuatkan senarai fail daripada Firebase Storage.";
+          let detail = "Sila semak Storage Bucket dan Security Rules anda di Firebase Console.";
 
-        const diagParts = [`Bucket: ${currentBucket}`, `Kod: ${code}`];
-        if (httpStatus) diagParts.push(`HTTP: ${httpStatus}`);
-        if (serverMsg) diagParts.push(`Pelayan: ${String(serverMsg).slice(0, 180)}`);
+          if (code === "storage/unauthorized" || httpStatus === 403) {
+            title = "Akses Ditolak (Security Rules / HTTP 403)";
+            detail = "Firebase Storage Rules anda menyekat akses baca. Pastikan 'allow read: if request.auth != null;' telah diterbitkan.";
+          } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found" || httpStatus === 404) {
+            title = "Storage Bucket Tidak Wujud / Belum Diaktifkan (HTTP 404)";
+            detail = `Bucket "${currentBucket}" tidak ditemui. Nota: Firebase Storage memerlukan pelan Blaze. Jika anda menggunakan pelan Spark (percuma), tukar Sumber Senarai Fail ke "Cloud Firestore" di Tetapan (⚙️).`;
+          }
 
-        el.errorCode.textContent = diagParts.join(" | ");
-        el.errorCode.classList.remove("hidden");
+          el.errorTitle.textContent = title;
+          el.errorDetail.textContent = detail;
 
-        if (suggestedAltBucket && !isDemoMode) {
-          el.btnSwitchBucket.textContent = `Cuba "${suggestedAltBucket}"`;
-          el.btnSwitchBucket.classList.remove("hidden");
+          const diagParts = [`Bucket: ${currentBucket}`, `Kod: ${code}`];
+          if (httpStatus) diagParts.push(`HTTP: ${httpStatus}`);
+          if (serverMsg) diagParts.push(`Pelayan: ${String(serverMsg).slice(0, 160)}`);
+
+          el.errorCode.textContent = diagParts.join(" | ");
+          el.errorCode.classList.remove("hidden");
+
+          if (suggestedAltBucket && !isDemoMode) {
+            el.btnSwitchBucket.textContent = `Cuba "${suggestedAltBucket}"`;
+            el.btnSwitchBucket.classList.remove("hidden");
+          }
         }
 
         el.statFolders.textContent = "0";
         el.statFiles.textContent = "0";
         setListViewState("error");
       } finally {
-        el.refreshIcon.classList.remove("animate-spin");
+        el.refreshIcon.classList.remove("animate-spin", "spin-fallback");
       }
     }
 
@@ -978,9 +1209,9 @@ service firebase.storage {
       el.breadcrumbs.innerHTML = "";
       const rootBtn = document.createElement("button");
       rootBtn.type = "button";
-      rootBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 " +
-        (currentPath === "" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100");
-      rootBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span>Root</span>`;
+      rootBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 border-0 " +
+        (currentPath === "" ? "bg-blue-50 text-blue-700" : "bg-transparent text-slate-600 hover:bg-slate-100");
+      rootBtn.innerHTML = `<svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span>Root</span>`;
       rootBtn.addEventListener("click", () => loadFolder(""));
       el.breadcrumbs.appendChild(rootBtn);
 
@@ -1000,8 +1231,8 @@ service firebase.storage {
         const btn = document.createElement("button");
         btn.type = "button";
         const isLast = idx === parts.length - 1;
-        btn.className = "px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 " +
-          (isLast ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100");
+        btn.className = "px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 border-0 " +
+          (isLast ? "bg-blue-50 text-blue-700" : "bg-transparent text-slate-600 hover:bg-slate-100");
         btn.textContent = part;
         btn.addEventListener("click", () => loadFolder(targetPath));
         el.breadcrumbs.appendChild(btn);
@@ -1017,17 +1248,19 @@ service firebase.storage {
       });
 
       const filteredFiles = currentFiles.filter((file) => {
-        const cat = getFileCategory(file.name, file.contentType);
+        const cat = getFileCategory(file.name, file.contentType, file.category);
         if (activeFilter !== "all" && cat !== activeFilter) return false;
         return !q || file.name.toLowerCase().includes(q);
       });
 
       el.statFolders.textContent = String(filteredFolders.length);
       el.statFiles.textContent = String(filteredFiles.length);
-
       el.fileList.innerHTML = "";
 
       if (filteredFolders.length === 0 && filteredFiles.length === 0) {
+        el.emptyHint.textContent = (isDemoMode || sourceMode === "firestore")
+          ? "Tiada fail lagi. Klik butang '+ Tambah Pautan' di atas untuk memasukkan fail pertama anda."
+          : "Folder ini kosong atau tiada padanan dengan carian anda.";
         setListViewState("empty");
         return;
       }
@@ -1039,30 +1272,35 @@ service firebase.storage {
         li.innerHTML = `
           <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <svg width="20" height="20" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/>
               </svg>
             </div>
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-900 truncate"></p>
-              <p class="text-xs text-slate-500">Folder</p>
+              <p class="folder-name text-sm font-semibold text-slate-900 truncate m-0"></p>
+              <p class="text-xs text-slate-500 m-0">Folder</p>
             </div>
           </div>
           <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold shrink-0">Buka &rarr;</span>
         `;
-        li.querySelector("p.text-sm").textContent = folder.name;
+        li.querySelector(".folder-name").textContent = folder.name;
         li.addEventListener("click", () => loadFolder(folder.fullPath));
         el.fileList.appendChild(li);
       });
 
       // Papar Fail
+      const canDelete = isDemoMode || sourceMode === "firestore";
       filteredFiles.forEach((file) => {
-        const cat = getFileCategory(file.name, file.contentType);
+        const cat = getFileCategory(file.name, file.contentType, file.category);
         const iconStyle = cat === "pdf"
           ? "bg-red-50 text-red-600"
           : cat === "image"
             ? "bg-purple-50 text-purple-600"
             : "bg-blue-50 text-blue-600";
+
+        const sizeLabel = file.sizeText
+          ? file.sizeText
+          : (file.size ? formatBytes(file.size) : "Pautan Luaran");
 
         const li = document.createElement("li");
         li.className = "p-4 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3";
@@ -1071,31 +1309,50 @@ service firebase.storage {
         leftDiv.className = "flex items-center gap-3.5 min-w-0";
         leftDiv.innerHTML = `
           <div class="w-10 h-10 rounded-xl ${iconStyle} flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
             </svg>
           </div>
           <div class="min-w-0">
-            <p class="file-name text-sm font-semibold text-slate-900 truncate"></p>
-            <p class="file-meta text-xs text-slate-500 mt-0.5"></p>
+            <p class="file-name text-sm font-semibold text-slate-900 truncate m-0"></p>
+            <p class="file-meta text-xs text-slate-500 mt-0.5 mb-0"></p>
           </div>
         `;
         leftDiv.querySelector(".file-name").textContent = file.name;
-        leftDiv.querySelector(".file-meta").textContent = `${formatBytes(file.size)} • Dikemas kini ${formatDate(file.updated)}`;
+        leftDiv.querySelector(".file-meta").textContent = `${sizeLabel} • Dikemas kini ${formatDate(file.updated)}`;
+
+        const actionDiv = document.createElement("div");
+        actionDiv.className = "flex items-center gap-2 shrink-0";
 
         const dlBtn = document.createElement("button");
         dlBtn.type = "button";
-        dlBtn.className = "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition shrink-0";
+        dlBtn.className = "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition border-0";
         dlBtn.innerHTML = `
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
           </svg>
           <span>Muat Turun</span>
         `;
         dlBtn.addEventListener("click", () => handleDownloadFile(file, dlBtn));
+        actionDiv.appendChild(dlBtn);
+
+        if (canDelete && file.id) {
+          const isArmed = pendingDeleteId === file.id;
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = isArmed
+            ? "px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition border-0"
+            : "p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition bg-transparent border-0";
+          delBtn.title = isArmed ? "Klik sekali lagi untuk sahkan padam" : "Padam pautan";
+          delBtn.innerHTML = isArmed
+            ? "Sahkan Padam?"
+            : `<svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`;
+          delBtn.addEventListener("click", () => handleDeleteLink(file));
+          actionDiv.appendChild(delBtn);
+        }
 
         li.appendChild(leftDiv);
-        li.appendChild(dlBtn);
+        li.appendChild(actionDiv);
         el.fileList.appendChild(li);
       });
 
@@ -1105,13 +1362,18 @@ service firebase.storage {
     async function handleDownloadFile(file, btnEl) {
       const originalHTML = btnEl.innerHTML;
       btnEl.disabled = true;
-      btnEl.innerHTML = `<span>Menjana...</span>`;
+      btnEl.innerHTML = `<span>Membuka...</span>`;
 
       try {
         if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 400));
+          await new Promise((r) => setTimeout(r, 300));
+          if (file.url) {
+            window.open(file.url, "_blank", "noopener,noreferrer");
+            showToast(`Membuka pautan: ${file.name}`, "success");
+            return;
+          }
           const blob = new Blob(
-            [`Ini ialah fail contoh (Mod Demo) bagi "${file.name}".\nDijana oleh Portal Muat Turun Firebase Storage (${APP_VERSION}).`],
+            [`Ini ialah fail contoh (Mod Demo) bagi "${file.name}".\nDijana oleh Portal Muat Turun Firebase (${APP_VERSION}).`],
             { type: "text/plain;charset=utf-8" }
           );
           const blobUrl = URL.createObjectURL(blob);
@@ -1123,6 +1385,16 @@ service firebase.storage {
           a.remove();
           setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
           showToast(`Muat turun demo dimulakan: ${file.name}`, "success");
+          return;
+        }
+
+        if (sourceMode === "firestore") {
+          if (!file.url) {
+            showToast("Pautan muat turun tidak tersedia untuk fail ini.", "error");
+            return;
+          }
+          window.open(file.url, "_blank", "noopener,noreferrer");
+          showToast(`Membuka pautan muat turun: ${file.name}`, "success");
           return;
         }
 
@@ -1140,8 +1412,118 @@ service firebase.storage {
     }
 
     // =========================================================================
-    // 8. MODAL TETAPAN, EKSPORT/IMPORT & TUKAR BUCKET PANTAS
+    // 8. TAMBAH & PADAM PAUTAN (FIRESTORE SPARK / MOD DEMO)
     // =========================================================================
+    function openAddLinkModal() {
+      el.linkName.value = "";
+      el.linkUrl.value = "";
+      el.linkFolder.value = currentPath || "";
+      el.linkSize.value = "";
+      el.linkCategory.value = "pdf";
+      el.addLinkModal.classList.remove("hidden");
+    }
+
+    function closeAddLinkModal() {
+      el.addLinkModal.classList.add("hidden");
+    }
+
+    async function handleAddLinkSubmit(e) {
+      e.preventDefault();
+      const name = el.linkName.value.trim();
+      const url = el.linkUrl.value.trim();
+      const folder = sanitizePath(el.linkFolder.value);
+      const sizeText = el.linkSize.value.trim();
+      const category = el.linkCategory.value;
+
+      if (!name || !url) return;
+
+      el.btnSubmitAddLink.disabled = true;
+      el.btnSubmitAddLink.textContent = "Menyimpan...";
+
+      try {
+        if (isDemoMode) {
+          demoRecords.push({
+            id: `demo-${Date.now()}`,
+            name,
+            folder,
+            url,
+            sizeText: sizeText || "Pautan",
+            category,
+            updated: new Date().toISOString()
+          });
+          closeAddLinkModal();
+          showToast(`Pautan "${name}" ditambah (Mod Demo).`, "success");
+          loadFolder(currentPath);
+          return;
+        }
+
+        if (!db) throw new Error("Firestore belum sedia.");
+        await addDoc(collection(db, FIRESTORE_COLLECTION), {
+          name,
+          folder,
+          url,
+          sizeText,
+          category,
+          addedBy: currentUser?.email || "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        closeAddLinkModal();
+        showToast(`Pautan "${name}" berjaya disimpan ke Firestore!`, "success");
+        loadFolder(currentPath);
+      } catch (err) {
+        console.error("Gagal menambah pautan:", err);
+        showToast(`Gagal menyimpan pautan (${err?.code || err?.message || "ralat"}).`, "error");
+      } finally {
+        el.btnSubmitAddLink.disabled = false;
+        el.btnSubmitAddLink.textContent = "Simpan Pautan";
+      }
+    }
+
+    async function handleDeleteLink(file) {
+      if (pendingDeleteId !== file.id) {
+        pendingDeleteId = file.id;
+        renderList();
+        return;
+      }
+
+      pendingDeleteId = null;
+      try {
+        if (isDemoMode) {
+          demoRecords = demoRecords.filter((r) => r.id !== file.id);
+          showToast(`"${file.name}" dipadam (Mod Demo).`, "warning");
+          loadFolder(currentPath);
+          return;
+        }
+
+        if (!db) throw new Error("Firestore belum sedia.");
+        await deleteDoc(doc(db, FIRESTORE_COLLECTION, file.id));
+        showToast(`"${file.name}" telah dipadam daripada Firestore.`, "warning");
+        loadFolder(currentPath);
+      } catch (err) {
+        console.error("Gagal memadam pautan:", err);
+        showToast(`Gagal memadam (${err?.code || "ralat"}).`, "error");
+      }
+    }
+
+    // =========================================================================
+    // 9. MODAL TETAPAN, EKSPORT/IMPORT & TUKAR BUCKET PANTAS
+    // =========================================================================
+    function syncRulesPreview() {
+      const selected = el.cfgSourceMode.value;
+      if (selected === "firestore") {
+        el.rulesTitle.textContent = "Cloud Firestore Rules (Pelan Spark — Wajib)";
+        el.rulesSnippet.textContent = FIRESTORE_RULES_TEXT;
+        el.storageBucketGroup.classList.add("opacity-50");
+        el.rootFolderGroup.classList.add("hidden");
+      } else {
+        el.rulesTitle.textContent = "Firebase Storage Rules (Pelan Blaze — Wajib)";
+        el.rulesSnippet.textContent = STORAGE_RULES_TEXT;
+        el.storageBucketGroup.classList.remove("opacity-50");
+        el.rootFolderGroup.classList.remove("hidden");
+      }
+    }
+
     function syncConfigFieldsState() {
       const demoChecked = el.toggleDemoMode.checked;
       if (demoChecked) {
@@ -1149,10 +1531,12 @@ service firebase.storage {
       } else {
         el.firebaseConfigFields.classList.remove("opacity-50", "pointer-events-none");
       }
+      syncRulesPreview();
     }
 
     function openSettingsModal() {
       el.toggleDemoMode.checked = isDemoMode;
+      el.cfgSourceMode.value = sourceMode;
       el.cfgApiKey.value = firebaseConfig.apiKey || "";
       el.cfgAuthDomain.value = firebaseConfig.authDomain || "";
       el.cfgProjectId.value = firebaseConfig.projectId || "";
@@ -1169,6 +1553,7 @@ service firebase.storage {
 
     async function handleSaveSettings() {
       isDemoMode = el.toggleDemoMode.checked;
+      sourceMode = el.cfgSourceMode.value === "storage" ? "storage" : "firestore";
       firebaseConfig = {
         apiKey: el.cfgApiKey.value.trim(),
         authDomain: el.cfgAuthDomain.value.trim(),
@@ -1176,10 +1561,11 @@ service firebase.storage {
         storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
         appId: el.cfgAppId.value.trim()
       };
-      rootFolder = sanitizeRootFolder(el.cfgRootFolder.value);
+      rootFolder = sanitizePath(el.cfgRootFolder.value);
 
       await saveLocalSettings({
         isDemoMode,
+        sourceMode,
         firebaseConfig,
         rootFolder
       });
@@ -1192,6 +1578,7 @@ service firebase.storage {
     function handleExportSettings() {
       const payload = {
         isDemoMode: el.toggleDemoMode.checked,
+        sourceMode: el.cfgSourceMode.value,
         firebaseConfig: {
           apiKey: el.cfgApiKey.value.trim(),
           authDomain: el.cfgAuthDomain.value.trim(),
@@ -1199,7 +1586,7 @@ service firebase.storage {
           storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
           appId: el.cfgAppId.value.trim()
         },
-        rootFolder: sanitizeRootFolder(el.cfgRootFolder.value),
+        rootFolder: sanitizePath(el.cfgRootFolder.value),
         exportedAt: new Date().toISOString(),
         version: APP_VERSION
       };
@@ -1225,6 +1612,9 @@ service firebase.storage {
           if (typeof data.isDemoMode === "boolean") {
             el.toggleDemoMode.checked = data.isDemoMode;
           }
+          if (data.sourceMode === "firestore" || data.sourceMode === "storage") {
+            el.cfgSourceMode.value = data.sourceMode;
+          }
           if (data.firebaseConfig) {
             el.cfgApiKey.value = data.firebaseConfig.apiKey || "";
             el.cfgAuthDomain.value = data.firebaseConfig.authDomain || "";
@@ -1233,7 +1623,7 @@ service firebase.storage {
             el.cfgAppId.value = data.firebaseConfig.appId || "";
           }
           if (typeof data.rootFolder === "string") {
-            el.cfgRootFolder.value = sanitizeRootFolder(data.rootFolder);
+            el.cfgRootFolder.value = sanitizePath(data.rootFolder);
           }
           syncConfigFieldsState();
           showToast("Tetapan diimport. Klik 'Simpan & Guna' untuk aktifkan.", "info");
@@ -1249,6 +1639,7 @@ service firebase.storage {
     async function handleResetLocalSettings() {
       await clearLocalSettings();
       isDemoMode = true;
+      sourceMode = "firestore";
       firebaseConfig = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", appId: "" };
       rootFolder = "";
       openSettingsModal();
@@ -1258,7 +1649,7 @@ service firebase.storage {
     async function handleQuickSwitchBucket() {
       if (!suggestedAltBucket) return;
       firebaseConfig.storageBucket = suggestedAltBucket;
-      await saveLocalSettings({ isDemoMode, firebaseConfig, rootFolder });
+      await saveLocalSettings({ isDemoMode, sourceMode, firebaseConfig, rootFolder });
       showToast(`Menukar Storage Bucket ke ${suggestedAltBucket}...`, "info");
       if (firebaseApp) {
         storage = getStorage(firebaseApp, `gs://${suggestedAltBucket}`);
@@ -1269,7 +1660,7 @@ service firebase.storage {
     }
 
     // =========================================================================
-    // 9. PENGIKAT ACARA (EVENT LISTENERS) & PERMULAAN
+    // 10. PENGIKAT ACARA (EVENT LISTENERS) & PERMULAAN
     // =========================================================================
     el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
     el.btnLogoutNav.addEventListener("click", handleLogout);
@@ -1279,9 +1670,15 @@ service firebase.storage {
     el.btnCancelSettings.addEventListener("click", closeSettingsModal);
     el.btnSaveSettings.addEventListener("click", handleSaveSettings);
     el.toggleDemoMode.addEventListener("change", syncConfigFieldsState);
+    el.cfgSourceMode.addEventListener("change", syncRulesPreview);
     el.btnExportConfig.addEventListener("click", handleExportSettings);
     el.inputImportConfig.addEventListener("change", handleImportSettings);
     el.btnResetLocal.addEventListener("click", handleResetLocalSettings);
+
+    el.btnOpenAddLink.addEventListener("click", openAddLinkModal);
+    el.btnCloseAddLink.addEventListener("click", closeAddLinkModal);
+    el.btnCancelAddLink.addEventListener("click", closeAddLinkModal);
+    el.addLinkForm.addEventListener("submit", handleAddLinkSubmit);
 
     el.btnCopyRules.addEventListener("click", () => {
       const ok = copyTextToClipboard(el.rulesSnippet.textContent || "");
@@ -1304,28 +1701,32 @@ service firebase.storage {
         el.filterButtons.forEach((b) => {
           const active = b === btn;
           b.className = active
-            ? "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0"
-            : "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0";
+            ? "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0 border-0"
+            : "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0";
         });
         renderList();
       });
     });
 
-    // Tutup modal apabila klik di luar kotak dialog
     el.settingsModal.addEventListener("click", (e) => {
       if (e.target === el.settingsModal) closeSettingsModal();
     });
+    el.addLinkModal.addEventListener("click", (e) => {
+      if (e.target === el.addLinkModal) closeAddLinkModal();
+    });
 
-    // Muat tetapan tersimpan di PC semasa aplikasi dibuka
     async function initApp() {
       const saved = await loadLocalSettings();
       if (saved) {
         if (typeof saved.isDemoMode === "boolean") isDemoMode = saved.isDemoMode;
+        if (saved.sourceMode === "firestore" || saved.sourceMode === "storage") {
+          sourceMode = saved.sourceMode;
+        }
         if (saved.firebaseConfig) {
           firebaseConfig = { ...firebaseConfig, ...saved.firebaseConfig };
         }
         if (typeof saved.rootFolder === "string") {
-          rootFolder = sanitizeRootFolder(saved.rootFolder);
+          rootFolder = sanitizePath(saved.rootFolder);
         }
       }
       await setupFirebaseInstance();
