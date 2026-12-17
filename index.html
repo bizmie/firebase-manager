@@ -181,6 +181,22 @@
           <p class="text-xs text-slate-500 mt-1">Folder ini kosong atau tiada padanan dengan carian anda.</p>
         </div>
 
+        <!-- Keadaan Ralat Storage (Paparan Diagnostik) -->
+        <div id="error-state" class="hidden p-8 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+          </div>
+          <p id="error-title" class="text-sm font-bold text-slate-800">Gagal memuatkan senarai fail</p>
+          <p id="error-detail" class="text-xs text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed"></p>
+          <p id="error-code" class="hidden mt-3 inline-block px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono text-red-700 break-all"></p>
+          <div class="mt-4 flex items-center justify-center gap-2">
+            <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Cuba Semula</button>
+            <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Semak Tetapan</button>
+          </div>
+        </div>
+
         <!-- Bekas Senarai -->
         <ul id="file-list" class="divide-y divide-slate-100">
           <!-- Dijana secara dinamik oleh JavaScript -->
@@ -393,6 +409,12 @@ service firebase.storage {
     const filterButtons = document.querySelectorAll(".filter-btn");
     const loadingState = document.getElementById("loading-state");
     const emptyState = document.getElementById("empty-state");
+    const errorState = document.getElementById("error-state");
+    const errorTitle = document.getElementById("error-title");
+    const errorDetail = document.getElementById("error-detail");
+    const errorCode = document.getElementById("error-code");
+    const btnRetryLoad = document.getElementById("btn-retry-load");
+    const btnErrorSettings = document.getElementById("btn-error-settings");
     const fileListEl = document.getElementById("file-list");
 
     const settingsModal = document.getElementById("settings-modal");
@@ -491,19 +513,14 @@ service firebase.storage {
       }
     }
 
-    // =========================================================================
-    // 4.5. SIMPANAN TETAPAN SECARA TEMPATAN PADA PC (IndexedDB + Fail JSON)
-    // =========================================================================
-    const LOCAL_DB_NAME = "PortalFirebaseLocalConfigDB";
-    const LOCAL_STORE_NAME = "settings";
-    const LOCAL_CONFIG_KEY = "firebasePortalSettings";
-
-    function openLocalSettingsDB() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          reject(new Error("IndexedDB tidak disokong pada pelayar ini."));
-          return;
-        }
+    // Bersihkan format Storage Bucket (buang gs:// atau slash di hujung)
+    function sanitizeStorageBucket(bucket) {
+      return String(bucket || "")
+        .trim()
+        .replace(/^gs:\/\//i, "")
+        .replace(/^https?:\/\//i, "")
+        .replace(/\/+$/, "");
+    }
         const request = indexedDB.open(LOCAL_DB_NAME, 1);
         request.onupgradeneeded = (event) => {
           const db = event.target.result;
@@ -630,7 +647,11 @@ service firebase.storage {
       }
 
       try {
-        firebaseApp = initializeApp(firebaseConfig, `portal-${Date.now()}`);
+        const cleanConfig = {
+          ...firebaseConfig,
+          storageBucket: sanitizeStorageBucket(firebaseConfig.storageBucket)
+        };
+        firebaseApp = initializeApp(cleanConfig, `portal-${Date.now()}`);
         auth = getAuth(firebaseApp);
         storage = getStorage(firebaseApp);
         authUnsubscribe = onAuthStateChanged(auth, (user) => {
@@ -714,6 +735,7 @@ service firebase.storage {
       renderBreadcrumbs();
       loadingState.classList.remove("hidden");
       emptyState.classList.add("hidden");
+      errorState.classList.add("hidden");
       fileListEl.innerHTML = "";
       refreshIcon.classList.add("animate-spin");
 
@@ -767,12 +789,33 @@ service firebase.storage {
         renderItems();
       } catch (err) {
         console.error("Ralat memuatkan folder:", err);
-        let errMsg = "Gagal memuatkan senarai fail daripada Firebase Storage.";
-        if (err.code === "storage/unauthorized") {
-          errMsg = "Akses ditolak. Sila semak Firebase Storage Security Rules anda.";
+        const code = err?.code || "unknown";
+        let title = "Gagal memuatkan senarai fail daripada Firebase Storage.";
+        let detail = "Sila pastikan Storage Bucket adalah tepat, Firebase Storage telah diaktifkan di Firebase Console, dan Security Rules membenarkan akses baca.";
+
+        if (code === "storage/unauthorized") {
+          title = "Akses Ditolak (Security Rules)";
+          detail = "Firebase Storage Rules anda menyekat akses baca/senarai. Pastikan peraturan 'allow read: if request.auth != null;' telah diterbitkan (Publish) di tab Storage > Rules.";
+        } else if (code === "storage/unauthenticated") {
+          title = "Pengesahan Diperlukan";
+          detail = "Sesi log masuk tidak disahkan. Sila log keluar dan log masuk semula dengan akaun Google anda.";
+        } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found") {
+          title = "Storage Bucket Tidak Ditemui";
+          detail = "Semak nilai Storage Bucket dalam Tetapan (contoh: projek-anda.firebasestorage.app atau projek-anda.appspot.com) dan pastikan Firebase Storage telah diaktifkan.";
+        } else if (code === "storage/object-not-found") {
+          title = "Folder Tidak Ditemui";
+          detail = "Laluan Folder Permulaan yang ditetapkan tidak wujud dalam Firebase Storage anda. Cuba biarkan kosong untuk melihat Root.";
+        } else if (code === "storage/retry-limit-exceeded") {
+          title = "Sambungan Tamat Masa";
+          detail = "Gagal menyambung ke pelayan Firebase Storage. Semak sambungan internet atau tetapan CORS/rangkaian anda.";
         }
-        showToast(errMsg, "error");
-        emptyState.classList.remove("hidden");
+
+        errorTitle.textContent = title;
+        errorDetail.textContent = detail;
+        errorCode.textContent = `Kod Ralat: ${code}${err?.message ? " — " + err.message : ""}`;
+        errorCode.classList.remove("hidden");
+        errorState.classList.remove("hidden");
+        showToast(title, "error");
       } finally {
         loadingState.classList.add("hidden");
         refreshIcon.classList.remove("animate-spin");
@@ -950,8 +993,8 @@ service firebase.storage {
     });
 
     btnRefresh.addEventListener("click", () => loadFolder(currentPath));
-
-    // =========================================================================
+    btnRetryLoad.addEventListener("click", () => loadFolder(currentPath));
+    btnErrorSettings.addEventListener("click", openSettingsModal);
     // 8. MODAL TETAPAN FIREBASE & SIMPANAN TEMPATAN PC
     // =========================================================================
     function syncConfigFieldsState() {
@@ -1067,7 +1110,7 @@ service firebase.storage {
         const apiKey = document.getElementById("cfg-apiKey").value.trim();
         const authDomain = document.getElementById("cfg-authDomain").value.trim();
         const projectId = document.getElementById("cfg-projectId").value.trim();
-        const storageBucket = document.getElementById("cfg-storageBucket").value.trim();
+        const storageBucket = sanitizeStorageBucket(document.getElementById("cfg-storageBucket").value);
         const appId = document.getElementById("cfg-appId").value.trim();
 
         if (!apiKey || !storageBucket) {
