@@ -11,8 +11,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* Gaya asas sandaran supaya paparan sentiasa kemas walaupun CDN lambat dimuatkan */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .hidden {
+      display: none !important;
     }
     /* Animasi lancar untuk notifikasi toast */
     @keyframes slideUp {
@@ -26,7 +36,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Bar Navigasi Atas -->
+  <!-- ==================== BAR NAVIGASI ATAS ==================== -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Logo & Tajuk -->
@@ -42,7 +52,7 @@
         </div>
       </div>
 
-      <!-- Kawalan Kanan: Mod & Tetapan -->
+      <!-- Kawalan Kanan: Mod, Tetapan & Log Keluar -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button id="btn-mode-badge" type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-amber-100 text-amber-800 hover:bg-amber-200"
@@ -71,10 +81,10 @@
     </div>
   </header>
 
-  <!-- Kandungan Utama -->
+  <!-- ==================== KANDUNGAN UTAMA ==================== -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
-    <!-- ==================== SKRIN LOG MASUK ==================== -->
+    <!-- SKRIN LOG MASUK (AKAUN GOOGLE SAHAJA) -->
     <section id="login-section" class="max-w-md mx-auto mt-4 sm:mt-8">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="text-center mb-6">
@@ -88,14 +98,14 @@
         </div>
 
         <!-- Notis Mod Demo -->
-        <div id="demo-hint-box" class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+        <div id="demo-hint-box" class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
           <p class="font-semibold mb-1">Mod Previu (Demo) Aktif</p>
-          <p>Anda boleh klik butang <strong>Log Masuk dengan Google</strong> terus untuk mencuba senarai fail simulasi, atau tekan ikon <strong>Tetapan (⚙️)</strong> di atas untuk menyambung ke projek Firebase sebenar anda.</p>
+          <p>Klik butang <strong>Log Masuk dengan Google</strong> terus untuk mencuba senarai fail simulasi, atau tekan ikon <strong>Tetapan (⚙️)</strong> di atas untuk menyambung ke projek Firebase sebenar anda.</p>
         </div>
 
         <p id="login-error" class="hidden mb-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3"></p>
 
-        <!-- Butang Log Masuk dengan Akaun Google Sahaja -->
+        <!-- Butang Log Masuk Google -->
         <button type="button" id="btn-google-login"
           class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-sm border border-slate-300 shadow-sm transition flex items-center justify-center gap-3">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -104,7 +114,7 @@
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
           </svg>
-          <span>Log Masuk dengan Google</span>
+          <span id="google-login-text">Log Masuk dengan Google</span>
         </button>
 
         <p class="text-[11px] text-center text-slate-400 mt-4">
@@ -113,7 +123,7 @@
       </div>
     </section>
 
-    <!-- ==================== PAPAN PEMUKA FAIL ==================== -->
+    <!-- PAPAN PEMUKA FAIL -->
     <section id="dashboard-section" class="hidden space-y-5">
 
       <!-- Maklumat Pengguna & Ringkasan -->
@@ -139,9 +149,7 @@
       <!-- Bar Navigasi Folder (Breadcrumbs) & Carian -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <!-- Breadcrumbs -->
-        <div class="flex items-center gap-1.5 text-sm overflow-x-auto pb-1" id="breadcrumbs">
-          <!-- Dijana oleh JS -->
-        </div>
+        <div class="flex items-center gap-1.5 text-sm overflow-x-auto pb-1" id="breadcrumbs"></div>
 
         <!-- Carian & Penapis -->
         <div class="flex flex-col sm:flex-row gap-3">
@@ -154,10 +162,10 @@
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-buttons">
-            <button data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0">Semua</button>
-            <button data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">PDF</button>
-            <button data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Gambar</button>
-            <button data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Dokumen/Data</button>
+            <button type="button" data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0">Semua</button>
+            <button type="button" data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">PDF</button>
+            <button type="button" data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Gambar</button>
+            <button type="button" data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">Dokumen/Data</button>
           </div>
         </div>
       </div>
@@ -181,7 +189,7 @@
           <p class="text-xs text-slate-500 mt-1">Folder ini kosong atau tiada padanan dengan carian anda.</p>
         </div>
 
-        <!-- Keadaan Ralat Storage (Paparan Diagnostik) -->
+        <!-- Keadaan Ralat Storage (Paparan Diagnostik & Tukar Bucket Pantas) -->
         <div id="error-state" class="hidden p-8 text-center">
           <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -191,22 +199,29 @@
           <p id="error-title" class="text-sm font-bold text-slate-800">Gagal memuatkan senarai fail</p>
           <p id="error-detail" class="text-xs text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed"></p>
           <p id="error-code" class="hidden mt-3 inline-block px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono text-red-700 break-all"></p>
-          <div class="mt-4 flex items-center justify-center gap-2">
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button id="btn-switch-bucket" type="button" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition"></button>
             <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Cuba Semula</button>
             <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Semak Tetapan</button>
           </div>
         </div>
 
         <!-- Bekas Senarai -->
-        <ul id="file-list" class="divide-y divide-slate-100">
-          <!-- Dijana secara dinamik oleh JavaScript -->
-        </ul>
+        <ul id="file-list" class="divide-y divide-slate-100"></ul>
       </div>
     </section>
   </main>
 
+  <!-- ==================== FOOTER VERSI APLIKASI ==================== -->
+  <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
+      <span>Portal Muat Turun Firebase Storage</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v1.7</span>
+    </div>
+  </footer>
+
   <!-- ==================== MODAL TETAPAN FIREBASE ==================== -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
         <h3 class="font-bold text-slate-900">Tetapan Sambungan Firebase</h3>
@@ -262,13 +277,11 @@
           </div>
         </div>
 
-        <!-- Simpanan Tetapan Tempatan PC (Eksport / Import / Reset) -->
+        <!-- Simpanan Tetapan Tempatan PC -->
         <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-semibold text-blue-900">Simpanan Tempatan PC</p>
-              <p class="text-[11px] text-blue-700">Tetapan disimpan secara automatik pada PC ini. Anda juga boleh sandarkan ke fail.</p>
-            </div>
+          <div>
+            <p class="text-xs font-semibold text-blue-900">Simpanan Tempatan PC</p>
+            <p class="text-[11px] text-blue-700">Tetapan disimpan secara automatik pada PC ini. Anda juga boleh sandarkan ke fail.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-export-config" type="button"
@@ -324,135 +337,182 @@ service firebase.storage {
     import { getStorage, ref, listAll, getDownloadURL, getMetadata } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
     // =========================================================================
-    // 1. KONFIGURASI LALAI & KEADAAN APLIKASI
+    // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    let firebaseConfig = {
-      apiKey: "API_KEY_ANDA",
-      authDomain: "PROJEK_ANDA.firebaseapp.com",
-      projectId: "PROJEK_ANDA",
-      storageBucket: "PROJEK_ANDA.firebasestorage.app",
-      appId: "APP_ID_ANDA"
-    };
+    const APP_VERSION = "v1.7";
+    document.getElementById("app-version-badge").textContent = APP_VERSION;
+
+    const DB_NAME = "FirebasePortalLocalDB";
+    const DB_STORE = "settings";
+    const DB_KEY = "portalConfig";
+    const LS_FALLBACK_KEY = "firebase_portal_config_v1";
 
     let isDemoMode = true;
+    let firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      appId: ""
+    };
     let rootFolder = "";
-    let currentPath = "";
-    let currentFolders = [];
-    let currentFiles = [];
-    let activeFilter = "all";
-    let searchQuery = "";
 
     let firebaseApp = null;
     let auth = null;
     let storage = null;
     let authUnsubscribe = null;
-    let demoUser = null;
+
+    let currentUser = null;
+    let currentPath = "";
+    let currentFolders = [];
+    let currentFiles = [];
+    let activeFilter = "all";
+    let searchQuery = "";
+    let suggestedAltBucket = null;
 
     // =========================================================================
-    // 2. DATA SIMULASI UNTUK MOD DEMO (PREVIU)
+    // 2. DATA SIMULASI (MOD DEMO)
     // =========================================================================
     const DEMO_STORAGE = {
       "": {
-        folders: ["Dokumen Rasmi", "Aset Media"],
+        folders: [
+          { name: "Dokumen Rasmi", fullPath: "Dokumen Rasmi" },
+          { name: "Aset Media", fullPath: "Aset Media" }
+        ],
         files: [
-          { name: "Panduan-Pengguna-2026.pdf", size: 2457600, updated: "2026-03-14T09:30:00Z", contentType: "application/pdf" },
-          { name: "Senarai-Harga-Terkini.xlsx", size: 184320, updated: "2026-03-10T14:15:00Z", contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-          { name: "Nota-Keluaran.txt", size: 4210, updated: "2026-03-08T11:00:00Z", contentType: "text/plain" }
+          {
+            name: "Panduan_Pengguna_Portal.pdf",
+            fullPath: "Panduan_Pengguna_Portal.pdf",
+            size: 1458200,
+            updated: "2026-12-10T09:30:00Z",
+            contentType: "application/pdf"
+          },
+          {
+            name: "Senarai_Semak_2026.csv",
+            fullPath: "Senarai_Semak_2026.csv",
+            size: 48200,
+            updated: "2026-12-14T15:12:00Z",
+            contentType: "text/csv"
+          }
         ]
       },
       "Dokumen Rasmi": {
-        folders: ["Laporan Bulanan"],
-        files: [
-          { name: "Polisi-Keselamatan-IT.pdf", size: 1320960, updated: "2026-02-28T08:45:00Z", contentType: "application/pdf" },
-          { name: "Borang-Pendaftaran.docx", size: 96256, updated: "2026-02-20T16:20:00Z", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-          { name: "Data-Pelanggan-Sampel.csv", size: 54200, updated: "2026-03-01T10:05:00Z", contentType: "text/csv" }
-        ]
-      },
-      "Dokumen Rasmi/Laporan Bulanan": {
         folders: [],
         files: [
-          { name: "Laporan-Januari-2026.pdf", size: 3145728, updated: "2026-02-02T09:00:00Z", contentType: "application/pdf" },
-          { name: "Laporan-Februari-2026.pdf", size: 2890112, updated: "2026-03-02T09:10:00Z", contentType: "application/pdf" }
+          {
+            name: "Laporan_Tahunan_2026.pdf",
+            fullPath: "Dokumen Rasmi/Laporan_Tahunan_2026.pdf",
+            size: 3820100,
+            updated: "2026-12-01T08:00:00Z",
+            contentType: "application/pdf"
+          },
+          {
+            name: "Minit_Mesyuarat_Disember.docx",
+            fullPath: "Dokumen Rasmi/Minit_Mesyuarat_Disember.docx",
+            size: 215400,
+            updated: "2026-12-12T11:45:00Z",
+            contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          }
         ]
       },
       "Aset Media": {
         folders: [],
         files: [
-          { name: "Banner-Utama.png", size: 1580032, updated: "2026-03-11T13:40:00Z", contentType: "image/png" },
-          { name: "Logo-Syarikat-HD.jpg", size: 645120, updated: "2026-01-19T15:00:00Z", contentType: "image/jpeg" },
-          { name: "Ikon-Aplikasi.svg", size: 18400, updated: "2026-01-15T12:30:00Z", contentType: "image/svg+xml" }
+          {
+            name: "Logo_Rasmi_Syarikat.png",
+            fullPath: "Aset Media/Logo_Rasmi_Syarikat.png",
+            size: 540200,
+            updated: "2026-11-28T14:20:00Z",
+            contentType: "image/png"
+          },
+          {
+            name: "Banner_Pelancaran.jpg",
+            fullPath: "Aset Media/Banner_Pelancaran.jpg",
+            size: 1920500,
+            updated: "2026-12-05T16:10:00Z",
+            contentType: "image/jpeg"
+          }
         ]
       }
     };
 
     // =========================================================================
-    // 3. ELEMEN DOM
+    // 3. RUJUKAN ELEMEN DOM
     // =========================================================================
-    const loginSection = document.getElementById("login-section");
-    const dashboardSection = document.getElementById("dashboard-section");
-    const loginError = document.getElementById("login-error");
-    const btnGoogleLogin = document.getElementById("btn-google-login");
-    const btnLogoutNav = document.getElementById("btn-logout-nav");
-    const demoHintBox = document.getElementById("demo-hint-box");
+    const el = {
+      modeBadge: document.getElementById("btn-mode-badge"),
+      modeDot: document.getElementById("mode-dot"),
+      modeLabel: document.getElementById("mode-label"),
+      btnOpenSettings: document.getElementById("btn-open-settings"),
+      btnLogoutNav: document.getElementById("btn-logout-nav"),
 
-    const btnModeBadge = document.getElementById("btn-mode-badge");
-    const modeDot = document.getElementById("mode-dot");
-    const modeLabel = document.getElementById("mode-label");
+      loginSection: document.getElementById("login-section"),
+      demoHintBox: document.getElementById("demo-hint-box"),
+      loginError: document.getElementById("login-error"),
+      btnGoogleLogin: document.getElementById("btn-google-login"),
+      googleLoginText: document.getElementById("google-login-text"),
 
-    const userEmailDisplay = document.getElementById("user-email-display");
-    const statFolders = document.getElementById("stat-folders");
-    const statFiles = document.getElementById("stat-files");
-    const btnRefresh = document.getElementById("btn-refresh");
-    const refreshIcon = document.getElementById("refresh-icon");
-    const breadcrumbsEl = document.getElementById("breadcrumbs");
-    const searchInput = document.getElementById("search-input");
-    const filterButtons = document.querySelectorAll(".filter-btn");
-    const loadingState = document.getElementById("loading-state");
-    const emptyState = document.getElementById("empty-state");
-    const errorState = document.getElementById("error-state");
-    const errorTitle = document.getElementById("error-title");
-    const errorDetail = document.getElementById("error-detail");
-    const errorCode = document.getElementById("error-code");
-    const btnRetryLoad = document.getElementById("btn-retry-load");
-    const btnErrorSettings = document.getElementById("btn-error-settings");
-    const fileListEl = document.getElementById("file-list");
+      dashboardSection: document.getElementById("dashboard-section"),
+      userEmailDisplay: document.getElementById("user-email-display"),
+      statFolders: document.getElementById("stat-folders"),
+      statFiles: document.getElementById("stat-files"),
+      btnRefresh: document.getElementById("btn-refresh"),
+      refreshIcon: document.getElementById("refresh-icon"),
+      breadcrumbs: document.getElementById("breadcrumbs"),
+      searchInput: document.getElementById("search-input"),
+      filterButtons: document.querySelectorAll(".filter-btn"),
 
-    const settingsModal = document.getElementById("settings-modal");
-    const btnOpenSettings = document.getElementById("btn-open-settings");
-    const btnCloseSettings = document.getElementById("btn-close-settings");
-    const btnCancelSettings = document.getElementById("btn-cancel-settings");
-    const btnSaveSettings = document.getElementById("btn-save-settings");
-    const toggleDemoMode = document.getElementById("toggle-demo-mode");
-    const firebaseConfigFields = document.getElementById("firebase-config-fields");
-    const toastContainer = document.getElementById("toast-container");
+      loadingState: document.getElementById("loading-state"),
+      emptyState: document.getElementById("empty-state"),
+      errorState: document.getElementById("error-state"),
+      errorTitle: document.getElementById("error-title"),
+      errorDetail: document.getElementById("error-detail"),
+      errorCode: document.getElementById("error-code"),
+      btnSwitchBucket: document.getElementById("btn-switch-bucket"),
+      btnRetryLoad: document.getElementById("btn-retry-load"),
+      btnErrorSettings: document.getElementById("btn-error-settings"),
+      fileList: document.getElementById("file-list"),
+
+      settingsModal: document.getElementById("settings-modal"),
+      btnCloseSettings: document.getElementById("btn-close-settings"),
+      btnCancelSettings: document.getElementById("btn-cancel-settings"),
+      btnSaveSettings: document.getElementById("btn-save-settings"),
+      toggleDemoMode: document.getElementById("toggle-demo-mode"),
+      firebaseConfigFields: document.getElementById("firebase-config-fields"),
+      cfgApiKey: document.getElementById("cfg-apiKey"),
+      cfgAuthDomain: document.getElementById("cfg-authDomain"),
+      cfgProjectId: document.getElementById("cfg-projectId"),
+      cfgStorageBucket: document.getElementById("cfg-storageBucket"),
+      cfgAppId: document.getElementById("cfg-appId"),
+      cfgRootFolder: document.getElementById("cfg-rootFolder"),
+      btnExportConfig: document.getElementById("btn-export-config"),
+      inputImportConfig: document.getElementById("input-import-config"),
+      btnResetLocal: document.getElementById("btn-reset-local"),
+      btnCopyRules: document.getElementById("btn-copy-rules"),
+      rulesSnippet: document.getElementById("rules-snippet"),
+
+      toastContainer: document.getElementById("toast-container")
+    };
 
     // =========================================================================
-    // 4. FUNGSI UTILITI (TOAST, FORMAT, IKON, SALIN)
+    // 4. UTILITI (TOAST, FORMAT SAIZ, TARIKH, SANITASI BUCKET & SALIN)
     // =========================================================================
     function showToast(message, type = "info") {
       const colors = {
+        info: "bg-slate-900 text-white",
         success: "bg-emerald-600 text-white",
         error: "bg-red-600 text-white",
-        info: "bg-slate-800 text-white"
+        warning: "bg-amber-500 text-white"
       };
       const toast = document.createElement("div");
-      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium leading-snug ${colors[type] || colors.info}`;
       toast.textContent = message;
-      toastContainer.appendChild(toast);
+      el.toastContainer.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = "0";
         toast.style.transition = "opacity 0.25s ease";
         setTimeout(() => toast.remove(), 260);
-      }, 3200);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+      }, 3400);
     }
 
     function formatBytes(bytes) {
@@ -463,38 +523,42 @@ service firebase.storage {
       return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
     }
 
-    function formatDate(isoString) {
-      if (!isoString) return "-";
+    function formatDate(isoStr) {
+      if (!isoStr) return "-";
       try {
-        return new Date(isoString).toLocaleDateString("ms-MY", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric"
-        });
+        const d = new Date(isoStr);
+        return d.toLocaleDateString("ms-MY", { day: "2-digit", month: "short", year: "numeric" });
       } catch {
         return "-";
       }
     }
 
-    function getFileCategory(fileName, contentType = "") {
-      const lower = fileName.toLowerCase();
-      if (lower.endsWith(".pdf") || contentType.includes("pdf")) return "pdf";
-      if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(lower) || contentType.startsWith("image/")) return "image";
-      if (/\.(docx?|xlsx?|csv|txt|json|pptx?)$/i.test(lower)) return "doc";
-      return "other";
+    function sanitizeStorageBucket(raw) {
+      if (!raw) return "";
+      return raw.trim().replace(/^gs:\/\//i, "").replace(/\/+$/, "");
     }
 
-    function getFileBadgeInfo(category) {
-      switch (category) {
-        case "pdf":
-          return { bg: "bg-red-50 text-red-600", label: "PDF" };
-        case "image":
-          return { bg: "bg-purple-50 text-purple-600", label: "IMG" };
-        case "doc":
-          return { bg: "bg-emerald-50 text-emerald-600", label: "DOC" };
-        default:
-          return { bg: "bg-slate-100 text-slate-600", label: "FAIL" };
+    function sanitizeRootFolder(raw) {
+      if (!raw) return "";
+      return raw.trim().replace(/^\/+|\/+$/g, "");
+    }
+
+    function getAlternativeBucket(bucket) {
+      if (!bucket) return null;
+      if (bucket.endsWith(".firebasestorage.app")) {
+        return bucket.replace(/\.firebasestorage\.app$/, ".appspot.com");
       }
+      if (bucket.endsWith(".appspot.com")) {
+        return bucket.replace(/\.appspot\.com$/, ".firebasestorage.app");
+      }
+      return null;
+    }
+
+    function getFileCategory(name = "", contentType = "") {
+      const lower = name.toLowerCase();
+      if (contentType.includes("pdf") || lower.endsWith(".pdf")) return "pdf";
+      if (contentType.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(lower)) return "image";
+      return "doc";
     }
 
     function copyTextToClipboard(text) {
@@ -505,35 +569,28 @@ service firebase.storage {
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
         textarea.select();
-        document.execCommand("copy");
-        textarea.remove();
-        showToast("Berjaya disalin ke papan keratan!", "success");
+        const ok = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        return ok;
       } catch {
-        showToast("Gagal menyalin teks.", "error");
+        return false;
       }
     }
 
-    // Bersihkan format Storage Bucket (buang gs:// atau slash di hujung)
-    function sanitizeStorageBucket(bucket) {
-      return String(bucket || "")
-        .trim()
-        .replace(/^gs:\/\//i, "")
-        .replace(/^https?:\/\//i, "")
-        .replace(/\/+$/, "");
-    }
-
-    // Simpanan tempatan PC menggunakan IndexedDB
-    const LOCAL_DB_NAME = "PortalFirebaseSettingsDB";
-    const LOCAL_STORE_NAME = "settings";
-    const LOCAL_CONFIG_KEY = "firebasePortalConfig";
-
+    // =========================================================================
+    // 5. SIMPANAN TETAPAN TEMPATAN PC (INDEXEDDB + LOCALSTORAGE FALLBACK)
+    // =========================================================================
     function openLocalSettingsDB() {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open(LOCAL_DB_NAME, 1);
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB tidak disokong"));
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, 1);
         request.onupgradeneeded = (event) => {
           const db = event.target.result;
-          if (!db.objectStoreNames.contains(LOCAL_STORE_NAME)) {
-            db.createObjectStore(LOCAL_STORE_NAME);
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE);
           }
         };
         request.onsuccess = () => resolve(request.result);
@@ -541,99 +598,108 @@ service firebase.storage {
       });
     }
 
-    async function saveSettingsToLocalPC(payload) {
+    async function saveLocalSettings(data) {
       try {
         const db = await openLocalSettingsDB();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(LOCAL_STORE_NAME, "readwrite");
-          tx.objectStore(LOCAL_STORE_NAME).put(payload, LOCAL_CONFIG_KEY);
+          const tx = db.transaction(DB_STORE, "readwrite");
+          tx.objectStore(DB_STORE).put(data, DB_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
         db.close();
-        return true;
       } catch (err) {
-        console.warn("Gagal menyimpan tetapan tempatan:", err);
-        return false;
+        console.warn("IndexedDB simpanan gagal, guna localStorage:", err);
+      }
+      try {
+        localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(data));
+      } catch {
+        // Abaikan jika localStorage disekat
       }
     }
 
-    async function loadSettingsFromLocalPC() {
+    async function loadLocalSettings() {
       try {
         const db = await openLocalSettingsDB();
-        const saved = await new Promise((resolve, reject) => {
-          const tx = db.transaction(LOCAL_STORE_NAME, "readonly");
-          const req = tx.objectStore(LOCAL_STORE_NAME).get(LOCAL_CONFIG_KEY);
+        const result = await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, "readonly");
+          const req = tx.objectStore(DB_STORE).get(DB_KEY);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
         db.close();
-        return saved;
+        if (result) return result;
       } catch (err) {
-        console.warn("Gagal membaca tetapan tempatan:", err);
+        console.warn("IndexedDB bacaan gagal, cuba localStorage:", err);
+      }
+      try {
+        const raw = localStorage.getItem(LS_FALLBACK_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
         return null;
       }
     }
 
-    async function clearSettingsFromLocalPC() {
+    async function clearLocalSettings() {
       try {
         const db = await openLocalSettingsDB();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(LOCAL_STORE_NAME, "readwrite");
-          tx.objectStore(LOCAL_STORE_NAME).delete(LOCAL_CONFIG_KEY);
+          const tx = db.transaction(DB_STORE, "readwrite");
+          tx.objectStore(DB_STORE).delete(DB_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
         db.close();
-        return true;
-      } catch (err) {
-        console.warn("Gagal memadam tetapan tempatan:", err);
-        return false;
+      } catch {
+        // Abaikan
+      }
+      try {
+        localStorage.removeItem(LS_FALLBACK_KEY);
+      } catch {
+        // Abaikan
       }
     }
 
     // =========================================================================
-    // 5. PENGURUSAN INISIALISASI FIREBASE & MOD
+    // 6. INISIALISASI FIREBASE & PENGURUSAN AUTENTIKASI GOOGLE
     // =========================================================================
     function updateModeUI() {
       if (isDemoMode) {
-        btnModeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-amber-100 text-amber-800 hover:bg-amber-200";
-        modeDot.className = "w-2 h-2 rounded-full bg-amber-500";
-        modeLabel.textContent = "Mod Demo";
-        demoHintBox.classList.remove("hidden");
+        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-amber-100 text-amber-800 hover:bg-amber-200";
+        el.modeDot.className = "w-2 h-2 rounded-full bg-amber-500";
+        el.modeLabel.textContent = "Mod Demo";
+        el.demoHintBox.classList.remove("hidden");
       } else {
-        btnModeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-emerald-100 text-emerald-800 hover:bg-emerald-200";
-        modeDot.className = "w-2 h-2 rounded-full bg-emerald-500";
-        modeLabel.textContent = "Firebase Aktif";
-        demoHintBox.classList.add("hidden");
+        el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-emerald-100 text-emerald-800 hover:bg-emerald-200";
+        el.modeDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        el.modeLabel.textContent = "Firebase Sebenar";
+        el.demoHintBox.classList.add("hidden");
       }
     }
 
-    function handleAuthState(user) {
-      if (user) {
-        loginSection.classList.add("hidden");
-        dashboardSection.classList.remove("hidden");
-        btnLogoutNav.classList.remove("hidden");
-        btnLogoutNav.classList.add("inline-flex");
-        userEmailDisplay.textContent = user.email || user.displayName || "Pengguna Google";
-        loginError.classList.add("hidden");
-        currentPath = rootFolder;
-        loadFolder(currentPath);
-      } else {
-        loginSection.classList.remove("hidden");
-        dashboardSection.classList.add("hidden");
-        btnLogoutNav.classList.add("hidden");
-        btnLogoutNav.classList.remove("inline-flex");
-        currentFolders = [];
-        currentFiles = [];
-        fileListEl.innerHTML = "";
-      }
+    function showLoginScreen() {
+      currentUser = null;
+      el.loginSection.classList.remove("hidden");
+      el.dashboardSection.classList.add("hidden");
+      el.btnLogoutNav.classList.add("hidden");
+      el.btnLogoutNav.classList.remove("inline-flex");
     }
 
-    async function initAppEngine() {
-      updateModeUI();
-      loginError.classList.add("hidden");
+    function showDashboardScreen(user) {
+      currentUser = user;
+      el.loginSection.classList.add("hidden");
+      el.dashboardSection.classList.remove("hidden");
+      el.btnLogoutNav.classList.remove("hidden");
+      el.btnLogoutNav.classList.add("inline-flex");
+      el.userEmailDisplay.textContent = user.displayName
+        ? `${user.displayName} (${user.email})`
+        : user.email;
+      el.loginError.classList.add("hidden");
+      currentPath = isDemoMode ? "" : sanitizeRootFolder(rootFolder);
+      loadFolder(currentPath);
+    }
 
+    async function setupFirebaseInstance() {
       if (authUnsubscribe) {
         authUnsubscribe();
         authUnsubscribe = null;
@@ -641,256 +707,308 @@ service firebase.storage {
       if (firebaseApp) {
         try {
           await deleteApp(firebaseApp);
-        } catch (err) {
-          console.warn("Ralat memadam aplikasi Firebase lama:", err);
+        } catch {
+          // Abaikan jika app sudah dipadam
         }
         firebaseApp = null;
         auth = null;
         storage = null;
       }
 
+      updateModeUI();
+
       if (isDemoMode) {
-        handleAuthState(demoUser);
+        showLoginScreen();
+        return;
+      }
+
+      const cleanConfig = {
+        apiKey: (firebaseConfig.apiKey || "").trim(),
+        authDomain: (firebaseConfig.authDomain || "").trim(),
+        projectId: (firebaseConfig.projectId || "").trim(),
+        storageBucket: sanitizeStorageBucket(firebaseConfig.storageBucket),
+        appId: (firebaseConfig.appId || "").trim()
+      };
+
+      if (!cleanConfig.apiKey || !cleanConfig.projectId || !cleanConfig.storageBucket) {
+        showLoginScreen();
+        el.loginError.textContent = "Konfigurasi Firebase belum lengkap. Sila isi API Key, Project ID dan Storage Bucket di Tetapan (⚙️).";
+        el.loginError.classList.remove("hidden");
         return;
       }
 
       try {
-        const cleanConfig = {
-          ...firebaseConfig,
-          storageBucket: sanitizeStorageBucket(firebaseConfig.storageBucket)
-        };
         firebaseApp = initializeApp(cleanConfig, `portal-${Date.now()}`);
         auth = getAuth(firebaseApp);
-        storage = getStorage(firebaseApp);
+        storage = getStorage(firebaseApp, `gs://${cleanConfig.storageBucket}`);
+
         authUnsubscribe = onAuthStateChanged(auth, (user) => {
-          handleAuthState(user);
+          if (user) {
+            showDashboardScreen(user);
+          } else {
+            showLoginScreen();
+          }
         });
       } catch (err) {
         console.error("Ralat inisialisasi Firebase:", err);
-        showToast("Konfigurasi Firebase tidak sah. Sila semak Tetapan.", "error");
-        handleAuthState(null);
+        showLoginScreen();
+        el.loginError.textContent = `Gagal memulakan Firebase: ${err.message}`;
+        el.loginError.classList.remove("hidden");
       }
     }
 
-    // =========================================================================
-    // 6. LOG MASUK (AKAUN GOOGLE SAHAJA) & LOG KELUAR
-    // =========================================================================
-    btnGoogleLogin.addEventListener("click", async () => {
-      loginError.classList.add("hidden");
-      const originalBtnHTML = btnGoogleLogin.innerHTML;
-      btnGoogleLogin.disabled = true;
-      btnGoogleLogin.innerHTML = `
-        <span class="w-4 h-4 border-2 border-slate-300 border-t-blue-600 rounded-full animate-spin"></span>
-        <span>Menyambung ke Google...</span>
-      `;
+    async function handleGoogleLogin() {
+      el.loginError.classList.add("hidden");
+      el.btnGoogleLogin.disabled = true;
+      el.googleLoginText.textContent = "Menyambung ke Google...";
 
       try {
         if (isDemoMode) {
           await new Promise((r) => setTimeout(r, 450));
-          demoUser = { email: "pengguna.demo@gmail.com", displayName: "Pengguna Demo" };
-          showToast("Berjaya log masuk (Mod Demo).", "success");
-          handleAuthState(demoUser);
-        } else {
-          if (!auth) {
-            throw new Error("Firebase belum diinisialisasi. Semak Tetapan anda.");
-          }
-          const provider = new GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: "select_account" });
-          await signInWithPopup(auth, provider);
-          showToast("Berjaya log masuk dengan akaun Google!", "success");
+          showDashboardScreen({
+            displayName: "Pengguna Demo",
+            email: "pengguna.demo@gmail.com"
+          });
+          showToast("Log masuk berjaya (Mod Demo).", "success");
+          return;
         }
-      } catch (err) {
-        console.error("Ralat Log Masuk Google:", err);
+
+        if (!auth) {
+          throw new Error("Firebase belum dikonfigurasi. Sila semak Tetapan (⚙️).");
+        }
+
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(auth, provider);
+        showToast("Log masuk Google berjaya!", "success");
+      } catch (error) {
+        console.error("Ralat log masuk Google:", error);
         let msg = "Log masuk Google gagal. Sila cuba lagi.";
-        if (err.code === "auth/popup-closed-by-user") {
-          msg = "Tetingkap log masuk Google telah ditutup sebelum selesai.";
-        } else if (err.code === "auth/popup-blocked") {
-          msg = "Pop-up disekat oleh pelayar anda. Sila benarkan pop-up untuk laman ini.";
-        } else if (err.code === "auth/unauthorized-domain") {
+        if (error.code === "auth/popup-closed-by-user") {
+          msg = "Tetingkap log masuk Google ditutup sebelum selesai.";
+        } else if (error.code === "auth/popup-blocked") {
+          msg = "Pop-up disekat oleh pelayar. Sila benarkan pop-up untuk laman ini.";
+        } else if (error.code === "auth/unauthorized-domain") {
           msg = "Domain ini belum didaftarkan di Firebase Console (Authentication > Settings > Authorized domains).";
-        } else if (err.message) {
-          msg = err.message;
+        } else if (error.code === "auth/operation-not-allowed") {
+          msg = "Log masuk Google belum diaktifkan di Firebase Console (Authentication > Sign-in method).";
+        } else if (error.message) {
+          msg = error.message;
         }
-        loginError.textContent = msg;
-        loginError.classList.remove("hidden");
+        el.loginError.textContent = msg;
+        el.loginError.classList.remove("hidden");
       } finally {
-        btnGoogleLogin.disabled = false;
-        btnGoogleLogin.innerHTML = originalBtnHTML;
+        el.btnGoogleLogin.disabled = false;
+        el.googleLoginText.textContent = "Log Masuk dengan Google";
       }
-    });
+    }
 
-    btnLogoutNav.addEventListener("click", async () => {
-      if (isDemoMode) {
-        demoUser = null;
-        handleAuthState(null);
-        showToast("Anda telah log keluar.", "info");
-      } else if (auth) {
-        try {
+    async function handleLogout() {
+      try {
+        if (!isDemoMode && auth) {
           await signOut(auth);
-          showToast("Anda telah log keluar.", "info");
-        } catch (err) {
-          console.error(err);
-          showToast("Gagal log keluar.", "error");
+        } else {
+          showLoginScreen();
         }
+        showToast("Anda telah log keluar.", "info");
+      } catch (err) {
+        console.error("Ralat log keluar:", err);
+        showToast("Gagal log keluar.", "error");
       }
-    });
+    }
 
     // =========================================================================
-    // 7. SENARAI FAIL, NAVIGASI FOLDER & MUAT TURUN
+    // 7. SENARAI FAIL, DIAGNOSTIK STORAGE, NAVIGASI FOLDER & MUAT TURUN
     // =========================================================================
+    async function diagnoseStorageBucket(bucket) {
+      try {
+        const headers = {};
+        if (auth && auth.currentUser) {
+          const token = await auth.currentUser.getIdToken();
+          headers["Authorization"] = `Firebase ${token}`;
+        }
+        const endpoint = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o?maxResults=1`;
+        const resp = await fetch(endpoint, { method: "GET", headers });
+        let bodyText = "";
+        let parsedMsg = "";
+        try {
+          bodyText = await resp.text();
+          const json = JSON.parse(bodyText);
+          parsedMsg = json?.error?.message || bodyText;
+        } catch {
+          parsedMsg = bodyText;
+        }
+        return {
+          httpStatus: resp.status,
+          message: parsedMsg || resp.statusText || ""
+        };
+      } catch (fetchErr) {
+        return {
+          httpStatus: null,
+          message: `Sekatan rangkaian/CORS (${fetchErr?.message || "Failed to fetch"})`
+        };
+      }
+    }
+
+    function setListViewState(state) {
+      el.loadingState.classList.toggle("hidden", state !== "loading");
+      el.emptyState.classList.toggle("hidden", state !== "empty");
+      el.errorState.classList.toggle("hidden", state !== "error");
+      el.fileList.classList.toggle("hidden", state !== "list");
+    }
+
     async function loadFolder(path) {
-      currentPath = path;
+      currentPath = path || "";
       renderBreadcrumbs();
-      loadingState.classList.remove("hidden");
-      emptyState.classList.add("hidden");
-      errorState.classList.add("hidden");
-      fileListEl.innerHTML = "";
-      refreshIcon.classList.add("animate-spin");
+      setListViewState("loading");
+      el.refreshIcon.classList.add("animate-spin");
+      el.btnSwitchBucket.classList.add("hidden");
+      suggestedAltBucket = null;
 
       try {
         if (isDemoMode) {
           await new Promise((r) => setTimeout(r, 250));
-          const node = DEMO_STORAGE[path] || { folders: [], files: [] };
-          currentFolders = node.folders.map((name) => ({
-            name,
-            fullPath: path ? `${path}/${name}` : name
-          }));
-          currentFiles = node.files.map((f) => ({
-            ...f,
-            fullPath: path ? `${path}/${f.name}` : f.name
-          }));
-        } else {
-          const folderRef = ref(storage, path);
-          const result = await listAll(folderRef);
-
-          currentFolders = result.prefixes.map((prefixRef) => ({
-            name: prefixRef.name,
-            fullPath: prefixRef.fullPath
-          }));
-
-          const filePromises = result.items.map(async (itemRef) => {
-            try {
-              const meta = await getMetadata(itemRef);
-              return {
-                name: itemRef.name,
-                fullPath: itemRef.fullPath,
-                size: meta.size || 0,
-                updated: meta.updated || "",
-                contentType: meta.contentType || ""
-              };
-            } catch {
-              return {
-                name: itemRef.name,
-                fullPath: itemRef.fullPath,
-                size: 0,
-                updated: "",
-                contentType: ""
-              };
-            }
-          });
-
-          currentFiles = await Promise.all(filePromises);
+          const node = DEMO_STORAGE[currentPath] || { folders: [], files: [] };
+          currentFolders = [...node.folders];
+          currentFiles = [...node.files];
+          renderList();
+          return;
         }
 
-        statFolders.textContent = currentFolders.length;
-        statFiles.textContent = currentFiles.length;
-        renderItems();
-      } catch (err) {
-        console.error("Ralat memuatkan folder:", err);
-        const code = err?.code || "unknown";
-        const rawServerResp = err?.serverResponse || err?.customData?.serverResponse || "";
-        let serverMsg = "";
-        let httpStatus = null;
+        if (!storage) {
+          throw new Error("Sambungan Firebase Storage belum sedia.");
+        }
 
-        if (rawServerResp) {
+        const folderRef = ref(storage, currentPath);
+        const res = await listAll(folderRef);
+
+        currentFolders = res.prefixes.map((prefixRef) => ({
+          name: prefixRef.name,
+          fullPath: prefixRef.fullPath
+        }));
+
+        const filePromises = res.items.map(async (itemRef) => {
           try {
-            const parsed = typeof rawServerResp === "string" ? JSON.parse(rawServerResp) : rawServerResp;
-            httpStatus = parsed?.error?.code || null;
-            serverMsg = parsed?.error?.message || rawServerResp;
+            const meta = await getMetadata(itemRef);
+            return {
+              name: itemRef.name,
+              fullPath: itemRef.fullPath,
+              size: meta.size || 0,
+              updated: meta.updated || meta.timeCreated || "",
+              contentType: meta.contentType || "",
+              ref: itemRef
+            };
           } catch {
-            serverMsg = String(rawServerResp);
+            return {
+              name: itemRef.name,
+              fullPath: itemRef.fullPath,
+              size: 0,
+              updated: "",
+              contentType: "",
+              ref: itemRef
+            };
           }
-        }
+        });
+
+        currentFiles = await Promise.all(filePromises);
+        renderList();
+      } catch (err) {
+        console.error("Ralat memuatkan senarai fail:", err);
+        const code = err?.code || "unknown";
+        let httpStatus = err?.status_ || null;
+        let serverMsg = err?.serverResponse || err?.customData?.serverResponse || "";
 
         const currentBucket = sanitizeStorageBucket(firebaseConfig.storageBucket) || "(kosong)";
+        suggestedAltBucket = getAlternativeBucket(currentBucket);
+
+        // Jalankan ujian sambungan terus jika SDK memulangkan storage/unknown tanpa status HTTP
+        if (!isDemoMode && (!httpStatus || code === "storage/unknown") && currentBucket !== "(kosong)") {
+          const probe = await diagnoseStorageBucket(currentBucket);
+          if (probe.httpStatus) httpStatus = probe.httpStatus;
+          if (probe.message) serverMsg = probe.message;
+        }
+
         let title = "Gagal memuatkan senarai fail daripada Firebase Storage.";
         let detail = "Sila pastikan Storage Bucket adalah tepat, Firebase Storage telah diaktifkan di Firebase Console, dan Security Rules membenarkan akses baca.";
 
         if (code === "storage/unauthorized" || httpStatus === 403) {
-          title = "Akses Ditolak (Security Rules / 403)";
-          detail = "Firebase Storage Rules anda menyekat akses baca/senarai. Pastikan peraturan 'allow read: if request.auth != null;' telah diterbitkan (Publish) di tab Storage > Rules.";
+          title = "Akses Ditolak (Security Rules / HTTP 403)";
+          detail = "Bucket ditemui, tetapi Firebase Storage Rules anda menyekat akses baca/senarai. Pastikan peraturan 'allow read: if request.auth != null;' telah diterbitkan (Publish) di tab Storage > Rules.";
         } else if (code === "storage/unauthenticated" || httpStatus === 401) {
-          title = "Pengesahan Diperlukan (401)";
+          title = "Pengesahan Diperlukan (HTTP 401)";
           detail = "Sesi log masuk tidak disahkan. Sila log keluar dan log masuk semula dengan akaun Google anda.";
         } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found" || httpStatus === 404) {
-          title = "Storage Bucket Tidak Ditemui (404)";
-          detail = `Bucket "${currentBucket}" tidak ditemui. Semak ejaan di Firebase Console > Storage (cuba tukar hujung antara .firebasestorage.app dan .appspot.com) dan pastikan Firebase Storage telah diaktifkan.`;
+          title = "Storage Bucket Tidak Wujud / Belum Diaktifkan (HTTP 404)";
+          detail = `Bucket "${currentBucket}" tidak ditemui di pelayan Google. Pastikan anda sudah menekan "Get Started" di Firebase Console > Build > Storage (nota: pelan Blaze diperlukan untuk mengaktifkan Storage) dan sahkan nama gs:// di bahagian atas halaman Storage.`;
+        } else if (httpStatus === 412) {
+          title = "Kebenaran Bucket Belum Lengkap (HTTP 412)";
+          detail = `Akaun servis Firebase Storage tidak mempunyai akses pada bucket "${currentBucket}". Buka Firebase Console > Storage untuk memautkan semula kebenaran bucket.`;
         } else if (code === "storage/object-not-found") {
           title = "Folder Tidak Ditemui";
-          detail = "Laluan Folder Permulaan yang ditetapkan tidak wujud dalam Firebase Storage anda. Cuba biarkan kosong untuk melihat Root.";
-        } else if (code === "storage/retry-limit-exceeded") {
-          title = "Sambungan Tamat Masa";
-          detail = "Gagal menyambung ke pelayan Firebase Storage. Semak sambungan internet atau tetapan CORS/rangkaian anda.";
+          detail = `Folder "${currentPath || "/"}" tidak wujud di dalam Storage Bucket anda. Cuba kosongkan ruangan "Folder Permulaan" di Tetapan.`;
         } else if (code === "storage/unknown") {
           title = "Ralat Pelayan Firebase Storage (storage/unknown)";
           detail = `Gagal mencapai bucket "${currentBucket}". Punca paling biasa: (1) Nama Storage Bucket salah hujung (.appspot.com vs .firebasestorage.app), (2) Firebase Storage belum diaktifkan di Console, atau (3) Sekatan rangkaian/CORS.`;
         }
 
-        errorTitle.textContent = title;
-        errorDetail.textContent = detail;
-        errorCode.textContent = `Bucket: ${currentBucket} | Kod: ${code}${httpStatus ? ` (HTTP ${httpStatus})` : ""}${serverMsg ? ` — Pelayan: ${serverMsg}` : ""}`;
-        errorCode.classList.remove("hidden");
-        errorState.classList.remove("hidden");
-        showToast(title, "error");
+        el.errorTitle.textContent = title;
+        el.errorDetail.textContent = detail;
+
+        const diagParts = [`Bucket: ${currentBucket}`, `Kod: ${code}`];
+        if (httpStatus) diagParts.push(`HTTP: ${httpStatus}`);
+        if (serverMsg) diagParts.push(`Pelayan: ${String(serverMsg).slice(0, 180)}`);
+
+        el.errorCode.textContent = diagParts.join(" | ");
+        el.errorCode.classList.remove("hidden");
+
+        if (suggestedAltBucket && !isDemoMode) {
+          el.btnSwitchBucket.textContent = `Cuba "${suggestedAltBucket}"`;
+          el.btnSwitchBucket.classList.remove("hidden");
+        }
+
+        el.statFolders.textContent = "0";
+        el.statFiles.textContent = "0";
+        setListViewState("error");
       } finally {
-        loadingState.classList.add("hidden");
-        refreshIcon.classList.remove("animate-spin");
+        el.refreshIcon.classList.remove("animate-spin");
       }
     }
 
     function renderBreadcrumbs() {
-      breadcrumbsEl.innerHTML = "";
+      el.breadcrumbs.innerHTML = "";
       const rootBtn = document.createElement("button");
       rootBtn.type = "button";
-      rootBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition shrink-0";
-      rootBtn.textContent = rootFolder ? rootFolder : "Root Storage";
-      rootBtn.addEventListener("click", () => loadFolder(rootFolder));
-      breadcrumbsEl.appendChild(rootBtn);
+      rootBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 " +
+        (currentPath === "" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100");
+      rootBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span>Root</span>`;
+      rootBtn.addEventListener("click", () => loadFolder(""));
+      el.breadcrumbs.appendChild(rootBtn);
 
-      const relativePath = rootFolder && currentPath.startsWith(rootFolder)
-        ? currentPath.slice(rootFolder.length).replace(/^\//, "")
-        : currentPath;
+      if (!currentPath) return;
 
-      if (!relativePath) return;
-
-      const parts = relativePath.split("/").filter(Boolean);
-      let acc = rootFolder;
-
+      const parts = currentPath.split("/").filter(Boolean);
+      let acc = "";
       parts.forEach((part, idx) => {
+        acc = acc ? `${acc}/${part}` : part;
+        const targetPath = acc;
+
         const sep = document.createElement("span");
         sep.className = "text-slate-400 text-xs shrink-0";
         sep.textContent = "/";
-        breadcrumbsEl.appendChild(sep);
-
-        acc = acc ? `${acc}/${part}` : part;
-        const targetPath = acc;
+        el.breadcrumbs.appendChild(sep);
 
         const btn = document.createElement("button");
         btn.type = "button";
         const isLast = idx === parts.length - 1;
-        btn.className = isLast
-          ? "px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-800 bg-slate-100 shrink-0"
-          : "px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition shrink-0";
+        btn.className = "px-2.5 py-1 rounded-lg font-semibold text-xs transition shrink-0 " +
+          (isLast ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100");
         btn.textContent = part;
-        if (!isLast) {
-          btn.addEventListener("click", () => loadFolder(targetPath));
-        }
-        breadcrumbsEl.appendChild(btn);
+        btn.addEventListener("click", () => loadFolder(targetPath));
+        el.breadcrumbs.appendChild(btn);
       });
     }
 
-    function renderItems() {
-      fileListEl.innerHTML = "";
+    function renderList() {
       const q = searchQuery.trim().toLowerCase();
 
       const filteredFolders = currentFolders.filter((f) => {
@@ -898,179 +1016,192 @@ service firebase.storage {
         return !q || f.name.toLowerCase().includes(q);
       });
 
-      const filteredFiles = currentFiles.filter((f) => {
-        const cat = getFileCategory(f.name, f.contentType);
-        const matchesFilter = activeFilter === "all" || cat === activeFilter;
-        const matchesSearch = !q || f.name.toLowerCase().includes(q);
-        return matchesFilter && matchesSearch;
+      const filteredFiles = currentFiles.filter((file) => {
+        const cat = getFileCategory(file.name, file.contentType);
+        if (activeFilter !== "all" && cat !== activeFilter) return false;
+        return !q || file.name.toLowerCase().includes(q);
       });
 
+      el.statFolders.textContent = String(filteredFolders.length);
+      el.statFiles.textContent = String(filteredFiles.length);
+
+      el.fileList.innerHTML = "";
+
       if (filteredFolders.length === 0 && filteredFiles.length === 0) {
-        emptyState.classList.remove("hidden");
+        setListViewState("empty");
         return;
       }
-      emptyState.classList.add("hidden");
 
-      // Paparkan folder dahulu
+      // Papar Folder dahulu
       filteredFolders.forEach((folder) => {
         const li = document.createElement("li");
         li.className = "p-4 hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer";
         li.innerHTML = `
           <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/>
               </svg>
             </div>
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(folder.name)}</p>
+              <p class="text-sm font-semibold text-slate-900 truncate"></p>
               <p class="text-xs text-slate-500">Folder</p>
             </div>
           </div>
-          <span class="text-xs font-semibold text-blue-600 px-3 py-1.5 rounded-lg bg-blue-50 shrink-0">Buka</span>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold shrink-0">Buka &rarr;</span>
         `;
+        li.querySelector("p.text-sm").textContent = folder.name;
         li.addEventListener("click", () => loadFolder(folder.fullPath));
-        fileListEl.appendChild(li);
+        el.fileList.appendChild(li);
       });
 
-      // Paparkan fail
+      // Papar Fail
       filteredFiles.forEach((file) => {
         const cat = getFileCategory(file.name, file.contentType);
-        const badge = getFileBadgeInfo(cat);
+        const iconStyle = cat === "pdf"
+          ? "bg-red-50 text-red-600"
+          : cat === "image"
+            ? "bg-purple-50 text-purple-600"
+            : "bg-blue-50 text-blue-600";
 
         const li = document.createElement("li");
         li.className = "p-4 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3";
-        li.innerHTML = `
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl ${badge.bg} flex items-center justify-center text-[11px] font-bold shrink-0">
-              ${badge.label}
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(file.name)}</p>
-              <p class="text-xs text-slate-500 mt-0.5">${formatBytes(file.size)} &bull; Dikemas kini ${formatDate(file.updated)}</p>
-            </div>
-          </div>
-          <button type="button" class="btn-dl-file inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-            <span>Muat Turun</span>
-          </button>
-        `;
 
-        const dlBtn = li.querySelector(".btn-dl-file");
-        dlBtn.addEventListener("click", () => downloadFile(file, dlBtn));
-        fileListEl.appendChild(li);
+        const leftDiv = document.createElement("div");
+        leftDiv.className = "flex items-center gap-3.5 min-w-0";
+        leftDiv.innerHTML = `
+          <div class="w-10 h-10 rounded-xl ${iconStyle} flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="file-name text-sm font-semibold text-slate-900 truncate"></p>
+            <p class="file-meta text-xs text-slate-500 mt-0.5"></p>
+          </div>
+        `;
+        leftDiv.querySelector(".file-name").textContent = file.name;
+        leftDiv.querySelector(".file-meta").textContent = `${formatBytes(file.size)} • Dikemas kini ${formatDate(file.updated)}`;
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition shrink-0";
+        dlBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Muat Turun</span>
+        `;
+        dlBtn.addEventListener("click", () => handleDownloadFile(file, dlBtn));
+
+        li.appendChild(leftDiv);
+        li.appendChild(dlBtn);
+        el.fileList.appendChild(li);
       });
+
+      setListViewState("list");
     }
 
-    async function downloadFile(file, buttonEl) {
-      const originalHTML = buttonEl.innerHTML;
-      buttonEl.disabled = true;
-      buttonEl.innerHTML = `
-        <span class="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
-        <span>Menjana...</span>
-      `;
+    async function handleDownloadFile(file, btnEl) {
+      const originalHTML = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = `<span>Menjana...</span>`;
 
       try {
         if (isDemoMode) {
-          await new Promise((r) => setTimeout(r, 350));
-          const sampleText = `Fail Simulasi Mod Demo\nNama Fail: ${file.name}\nLaluan: ${file.fullPath}\nTarikh Muat Turun: ${new Date().toLocaleString("ms-MY")}`;
-          const blob = new Blob([sampleText], { type: "text/plain;charset=utf-8" });
-          const url = URL.createObjectURL(blob);
+          await new Promise((r) => setTimeout(r, 400));
+          const blob = new Blob(
+            [`Ini ialah fail contoh (Mod Demo) bagi "${file.name}".\nDijana oleh Portal Muat Turun Firebase Storage (${APP_VERSION}).`],
+            { type: "text/plain;charset=utf-8" }
+          );
+          const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement("a");
-          a.href = url;
+          a.href = blobUrl;
           a.download = file.name;
           document.body.appendChild(a);
           a.click();
           a.remove();
-          URL.revokeObjectURL(url);
-          showToast(`Muat turun demo "${file.name}" dimulakan.`, "success");
-        } else {
-          const fileRef = ref(storage, file.fullPath);
-          const url = await getDownloadURL(fileRef);
-          window.open(url, "_blank", "noopener,noreferrer");
-          showToast(`Muat turun "${file.name}" dimulakan.`, "success");
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+          showToast(`Muat turun demo dimulakan: ${file.name}`, "success");
+          return;
         }
+
+        const fileRef = file.ref || ref(storage, file.fullPath);
+        const url = await getDownloadURL(fileRef);
+        window.open(url, "_blank", "noopener,noreferrer");
+        showToast(`Muat turun dimulakan: ${file.name}`, "success");
       } catch (err) {
         console.error("Ralat muat turun:", err);
-        showToast("Gagal menjana pautan muat turun.", "error");
+        showToast(`Gagal memuat turun ${file.name} (${err?.code || "ralat"}).`, "error");
       } finally {
-        buttonEl.disabled = false;
-        buttonEl.innerHTML = originalHTML;
+        btnEl.disabled = false;
+        btnEl.innerHTML = originalHTML;
       }
     }
 
-    // Carian, Penapis & Muat Semula
-    searchInput.addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      renderItems();
-    });
-
-    filterButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.filter;
-        filterButtons.forEach((b) => {
-          b.className = "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0";
-        });
-        btn.className = "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0";
-        renderItems();
-      });
-    });
-
-    btnRefresh.addEventListener("click", () => loadFolder(currentPath));
-    btnRetryLoad.addEventListener("click", () => loadFolder(currentPath));
-    btnErrorSettings.addEventListener("click", openSettingsModal);
-    // 8. MODAL TETAPAN FIREBASE & SIMPANAN TEMPATAN PC
+    // =========================================================================
+    // 8. MODAL TETAPAN, EKSPORT/IMPORT & TUKAR BUCKET PANTAS
     // =========================================================================
     function syncConfigFieldsState() {
-      if (toggleDemoMode.checked) {
-        firebaseConfigFields.classList.add("opacity-50", "pointer-events-none");
+      const demoChecked = el.toggleDemoMode.checked;
+      if (demoChecked) {
+        el.firebaseConfigFields.classList.add("opacity-50", "pointer-events-none");
       } else {
-        firebaseConfigFields.classList.remove("opacity-50", "pointer-events-none");
+        el.firebaseConfigFields.classList.remove("opacity-50", "pointer-events-none");
       }
     }
 
     function openSettingsModal() {
-      toggleDemoMode.checked = isDemoMode;
-      document.getElementById("cfg-apiKey").value = firebaseConfig.apiKey === "API_KEY_ANDA" ? "" : (firebaseConfig.apiKey || "");
-      document.getElementById("cfg-authDomain").value = firebaseConfig.authDomain === "PROJEK_ANDA.firebaseapp.com" ? "" : (firebaseConfig.authDomain || "");
-      document.getElementById("cfg-projectId").value = firebaseConfig.projectId === "PROJEK_ANDA" ? "" : (firebaseConfig.projectId || "");
-      document.getElementById("cfg-storageBucket").value = firebaseConfig.storageBucket === "PROJEK_ANDA.firebasestorage.app" ? "" : (firebaseConfig.storageBucket || "");
-      document.getElementById("cfg-appId").value = firebaseConfig.appId === "APP_ID_ANDA" ? "" : (firebaseConfig.appId || "");
-      document.getElementById("cfg-rootFolder").value = rootFolder || "";
+      el.toggleDemoMode.checked = isDemoMode;
+      el.cfgApiKey.value = firebaseConfig.apiKey || "";
+      el.cfgAuthDomain.value = firebaseConfig.authDomain || "";
+      el.cfgProjectId.value = firebaseConfig.projectId || "";
+      el.cfgStorageBucket.value = firebaseConfig.storageBucket || "";
+      el.cfgAppId.value = firebaseConfig.appId || "";
+      el.cfgRootFolder.value = rootFolder || "";
       syncConfigFieldsState();
-      settingsModal.classList.remove("hidden");
+      el.settingsModal.classList.remove("hidden");
     }
 
-    btnOpenSettings.addEventListener("click", openSettingsModal);
-    btnModeBadge.addEventListener("click", openSettingsModal);
-    btnCloseSettings.addEventListener("click", () => settingsModal.classList.add("hidden"));
-    btnCancelSettings.addEventListener("click", () => settingsModal.classList.add("hidden"));
-    toggleDemoMode.addEventListener("change", syncConfigFieldsState);
+    function closeSettingsModal() {
+      el.settingsModal.classList.add("hidden");
+    }
 
-    settingsModal.addEventListener("click", (e) => {
-      if (e.target === settingsModal) {
-        settingsModal.classList.add("hidden");
-      }
-    });
+    async function handleSaveSettings() {
+      isDemoMode = el.toggleDemoMode.checked;
+      firebaseConfig = {
+        apiKey: el.cfgApiKey.value.trim(),
+        authDomain: el.cfgAuthDomain.value.trim(),
+        projectId: el.cfgProjectId.value.trim(),
+        storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
+        appId: el.cfgAppId.value.trim()
+      };
+      rootFolder = sanitizeRootFolder(el.cfgRootFolder.value);
 
-    document.getElementById("btn-copy-rules").addEventListener("click", () => {
-      copyTextToClipboard(document.getElementById("rules-snippet").textContent);
-    });
+      await saveLocalSettings({
+        isDemoMode,
+        firebaseConfig,
+        rootFolder
+      });
 
-    // Eksport tetapan sebagai fail .json ke PC tempatan
-    document.getElementById("btn-export-config").addEventListener("click", () => {
+      closeSettingsModal();
+      showToast("Tetapan disimpan pada PC ini.", "success");
+      await setupFirebaseInstance();
+    }
+
+    function handleExportSettings() {
       const payload = {
-        isDemoMode: toggleDemoMode.checked,
-        rootFolder: document.getElementById("cfg-rootFolder").value.trim().replace(/^\/|\/$/g, ""),
+        isDemoMode: el.toggleDemoMode.checked,
         firebaseConfig: {
-          apiKey: document.getElementById("cfg-apiKey").value.trim(),
-          authDomain: document.getElementById("cfg-authDomain").value.trim(),
-          projectId: document.getElementById("cfg-projectId").value.trim(),
-          storageBucket: document.getElementById("cfg-storageBucket").value.trim(),
-          appId: document.getElementById("cfg-appId").value.trim()
-        }
+          apiKey: el.cfgApiKey.value.trim(),
+          authDomain: el.cfgAuthDomain.value.trim(),
+          projectId: el.cfgProjectId.value.trim(),
+          storageBucket: sanitizeStorageBucket(el.cfgStorageBucket.value),
+          appId: el.cfgAppId.value.trim()
+        },
+        rootFolder: sanitizeRootFolder(el.cfgRootFolder.value),
+        exportedAt: new Date().toISOString(),
+        version: APP_VERSION
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1080,109 +1211,127 @@ service firebase.storage {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
-      showToast("Fail tetapan (.json) dimuat turun ke PC anda.", "success");
-    });
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Fail tetapan berjaya dieksport.", "success");
+    }
 
-    // Import tetapan daripada fail .json dari PC tempatan
-    document.getElementById("input-import-config").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
+    function handleImportSettings(event) {
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed.firebaseConfig) {
-            document.getElementById("cfg-apiKey").value = parsed.firebaseConfig.apiKey || "";
-            document.getElementById("cfg-authDomain").value = parsed.firebaseConfig.authDomain || "";
-            document.getElementById("cfg-projectId").value = parsed.firebaseConfig.projectId || "";
-            document.getElementById("cfg-storageBucket").value = parsed.firebaseConfig.storageBucket || "";
-            document.getElementById("cfg-appId").value = parsed.firebaseConfig.appId || "";
+          const data = JSON.parse(String(reader.result));
+          if (typeof data.isDemoMode === "boolean") {
+            el.toggleDemoMode.checked = data.isDemoMode;
           }
-          document.getElementById("cfg-rootFolder").value = parsed.rootFolder || "";
-          toggleDemoMode.checked = Boolean(parsed.isDemoMode);
+          if (data.firebaseConfig) {
+            el.cfgApiKey.value = data.firebaseConfig.apiKey || "";
+            el.cfgAuthDomain.value = data.firebaseConfig.authDomain || "";
+            el.cfgProjectId.value = data.firebaseConfig.projectId || "";
+            el.cfgStorageBucket.value = sanitizeStorageBucket(data.firebaseConfig.storageBucket || "");
+            el.cfgAppId.value = data.firebaseConfig.appId || "";
+          }
+          if (typeof data.rootFolder === "string") {
+            el.cfgRootFolder.value = sanitizeRootFolder(data.rootFolder);
+          }
           syncConfigFieldsState();
-          showToast("Tetapan berjaya diimport! Tekan 'Simpan & Guna' untuk mengaktifkan.", "success");
+          showToast("Tetapan diimport. Klik 'Simpan & Guna' untuk aktifkan.", "info");
         } catch {
-          showToast("Fail JSON tidak sah. Sila semak format fail anda.", "error");
+          showToast("Fail JSON tidak sah.", "error");
+        } finally {
+          event.target.value = "";
         }
-        e.target.value = "";
       };
       reader.readAsText(file);
-    });
+    }
 
-    // Padam simpanan tempatan dan kembali ke tetapan lalai
-    document.getElementById("btn-reset-local").addEventListener("click", async () => {
-      await clearSettingsFromLocalPC();
-      firebaseConfig = {
-        apiKey: "API_KEY_ANDA",
-        authDomain: "PROJEK_ANDA.firebaseapp.com",
-        projectId: "PROJEK_ANDA",
-        storageBucket: "PROJEK_ANDA.firebasestorage.app",
-        appId: "APP_ID_ANDA"
-      };
-      rootFolder = "";
+    async function handleResetLocalSettings() {
+      await clearLocalSettings();
       isDemoMode = true;
-      demoUser = null;
-      settingsModal.classList.add("hidden");
-      showToast("Simpanan tempatan dipadam. Kembali ke Mod Demo.", "info");
-      await initAppEngine();
+      firebaseConfig = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", appId: "" };
+      rootFolder = "";
+      openSettingsModal();
+      showToast("Simpanan tempatan PC telah dipadam.", "warning");
+    }
+
+    async function handleQuickSwitchBucket() {
+      if (!suggestedAltBucket) return;
+      firebaseConfig.storageBucket = suggestedAltBucket;
+      await saveLocalSettings({ isDemoMode, firebaseConfig, rootFolder });
+      showToast(`Menukar Storage Bucket ke ${suggestedAltBucket}...`, "info");
+      if (firebaseApp) {
+        storage = getStorage(firebaseApp, `gs://${suggestedAltBucket}`);
+        loadFolder(currentPath);
+      } else {
+        await setupFirebaseInstance();
+      }
+    }
+
+    // =========================================================================
+    // 9. PENGIKAT ACARA (EVENT LISTENERS) & PERMULAAN
+    // =========================================================================
+    el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
+    el.btnLogoutNav.addEventListener("click", handleLogout);
+    el.btnOpenSettings.addEventListener("click", openSettingsModal);
+    el.modeBadge.addEventListener("click", openSettingsModal);
+    el.btnCloseSettings.addEventListener("click", closeSettingsModal);
+    el.btnCancelSettings.addEventListener("click", closeSettingsModal);
+    el.btnSaveSettings.addEventListener("click", handleSaveSettings);
+    el.toggleDemoMode.addEventListener("change", syncConfigFieldsState);
+    el.btnExportConfig.addEventListener("click", handleExportSettings);
+    el.inputImportConfig.addEventListener("change", handleImportSettings);
+    el.btnResetLocal.addEventListener("click", handleResetLocalSettings);
+
+    el.btnCopyRules.addEventListener("click", () => {
+      const ok = copyTextToClipboard(el.rulesSnippet.textContent || "");
+      showToast(ok ? "Security Rules disalin ke papan keratan." : "Gagal menyalin teks.", ok ? "success" : "error");
     });
 
-    btnSaveSettings.addEventListener("click", async () => {
-      const wantDemo = toggleDemoMode.checked;
+    el.btnRefresh.addEventListener("click", () => loadFolder(currentPath));
+    el.btnRetryLoad.addEventListener("click", () => loadFolder(currentPath));
+    el.btnErrorSettings.addEventListener("click", openSettingsModal);
+    el.btnSwitchBucket.addEventListener("click", handleQuickSwitchBucket);
 
-      if (!wantDemo) {
-        const apiKey = document.getElementById("cfg-apiKey").value.trim();
-        const authDomain = document.getElementById("cfg-authDomain").value.trim();
-        const projectId = document.getElementById("cfg-projectId").value.trim();
-        const storageBucket = sanitizeStorageBucket(document.getElementById("cfg-storageBucket").value);
-        const appId = document.getElementById("cfg-appId").value.trim();
+    el.searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderList();
+    });
 
-        if (!apiKey || !storageBucket) {
-          showToast("Sila isi sekurang-kurangnya API Key dan Storage Bucket.", "error");
-          return;
-        }
-
-        firebaseConfig = { apiKey, authDomain, projectId, storageBucket, appId };
-        rootFolder = document.getElementById("cfg-rootFolder").value.trim().replace(/^\/|\/$/g, "");
-        isDemoMode = false;
-      } else {
-        isDemoMode = true;
-        rootFolder = "";
-      }
-
-      // Simpan tetapan secara automatik pada PC tempatan (IndexedDB)
-      const saved = await saveSettingsToLocalPC({
-        isDemoMode,
-        rootFolder,
-        firebaseConfig
+    el.filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter || "all";
+        el.filterButtons.forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0"
+            : "filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0";
+        });
+        renderList();
       });
-
-      settingsModal.classList.add("hidden");
-      if (isDemoMode) {
-        showToast("Bertukar ke Mod Demo (disimpan pada PC).", "success");
-      } else {
-        showToast(
-          saved
-            ? "Konfigurasi Firebase disimpan pada PC ini! Sila log masuk dengan Google."
-            : "Konfigurasi Firebase aktif untuk sesi ini! Sila log masuk dengan Google.",
-          "success"
-        );
-      }
-      await initAppEngine();
     });
 
-    // Muatkan tetapan tempatan PC sebelum memulakan aplikasi
-    (async () => {
-      const saved = await loadSettingsFromLocalPC();
-      if (saved && saved.firebaseConfig) {
-        firebaseConfig = saved.firebaseConfig;
-        rootFolder = saved.rootFolder || "";
-        isDemoMode = Boolean(saved.isDemoMode);
+    // Tutup modal apabila klik di luar kotak dialog
+    el.settingsModal.addEventListener("click", (e) => {
+      if (e.target === el.settingsModal) closeSettingsModal();
+    });
+
+    // Muat tetapan tersimpan di PC semasa aplikasi dibuka
+    async function initApp() {
+      const saved = await loadLocalSettings();
+      if (saved) {
+        if (typeof saved.isDemoMode === "boolean") isDemoMode = saved.isDemoMode;
+        if (saved.firebaseConfig) {
+          firebaseConfig = { ...firebaseConfig, ...saved.firebaseConfig };
+        }
+        if (typeof saved.rootFolder === "string") {
+          rootFolder = sanitizeRootFolder(saved.rootFolder);
+        }
       }
-      await initAppEngine();
-    })();
+      await setupFirebaseInstance();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
