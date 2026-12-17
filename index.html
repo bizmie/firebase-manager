@@ -798,29 +798,47 @@ service firebase.storage {
       } catch (err) {
         console.error("Ralat memuatkan folder:", err);
         const code = err?.code || "unknown";
+        const rawServerResp = err?.serverResponse || err?.customData?.serverResponse || "";
+        let serverMsg = "";
+        let httpStatus = null;
+
+        if (rawServerResp) {
+          try {
+            const parsed = typeof rawServerResp === "string" ? JSON.parse(rawServerResp) : rawServerResp;
+            httpStatus = parsed?.error?.code || null;
+            serverMsg = parsed?.error?.message || rawServerResp;
+          } catch {
+            serverMsg = String(rawServerResp);
+          }
+        }
+
+        const currentBucket = sanitizeStorageBucket(firebaseConfig.storageBucket) || "(kosong)";
         let title = "Gagal memuatkan senarai fail daripada Firebase Storage.";
         let detail = "Sila pastikan Storage Bucket adalah tepat, Firebase Storage telah diaktifkan di Firebase Console, dan Security Rules membenarkan akses baca.";
 
-        if (code === "storage/unauthorized") {
-          title = "Akses Ditolak (Security Rules)";
+        if (code === "storage/unauthorized" || httpStatus === 403) {
+          title = "Akses Ditolak (Security Rules / 403)";
           detail = "Firebase Storage Rules anda menyekat akses baca/senarai. Pastikan peraturan 'allow read: if request.auth != null;' telah diterbitkan (Publish) di tab Storage > Rules.";
-        } else if (code === "storage/unauthenticated") {
-          title = "Pengesahan Diperlukan";
+        } else if (code === "storage/unauthenticated" || httpStatus === 401) {
+          title = "Pengesahan Diperlukan (401)";
           detail = "Sesi log masuk tidak disahkan. Sila log keluar dan log masuk semula dengan akaun Google anda.";
-        } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found") {
-          title = "Storage Bucket Tidak Ditemui";
-          detail = "Semak nilai Storage Bucket dalam Tetapan (contoh: projek-anda.firebasestorage.app atau projek-anda.appspot.com) dan pastikan Firebase Storage telah diaktifkan.";
+        } else if (code === "storage/bucket-not-found" || code === "storage/project-not-found" || httpStatus === 404) {
+          title = "Storage Bucket Tidak Ditemui (404)";
+          detail = `Bucket "${currentBucket}" tidak ditemui. Semak ejaan di Firebase Console > Storage (cuba tukar hujung antara .firebasestorage.app dan .appspot.com) dan pastikan Firebase Storage telah diaktifkan.`;
         } else if (code === "storage/object-not-found") {
           title = "Folder Tidak Ditemui";
           detail = "Laluan Folder Permulaan yang ditetapkan tidak wujud dalam Firebase Storage anda. Cuba biarkan kosong untuk melihat Root.";
         } else if (code === "storage/retry-limit-exceeded") {
           title = "Sambungan Tamat Masa";
           detail = "Gagal menyambung ke pelayan Firebase Storage. Semak sambungan internet atau tetapan CORS/rangkaian anda.";
+        } else if (code === "storage/unknown") {
+          title = "Ralat Pelayan Firebase Storage (storage/unknown)";
+          detail = `Gagal mencapai bucket "${currentBucket}". Punca paling biasa: (1) Nama Storage Bucket salah hujung (.appspot.com vs .firebasestorage.app), (2) Firebase Storage belum diaktifkan di Console, atau (3) Sekatan rangkaian/CORS.`;
         }
 
         errorTitle.textContent = title;
         errorDetail.textContent = detail;
-        errorCode.textContent = `Kod Ralat: ${code}${err?.message ? " — " + err.message : ""}`;
+        errorCode.textContent = `Bucket: ${currentBucket} | Kod: ${code}${httpStatus ? ` (HTTP ${httpStatus})` : ""}${serverMsg ? ` — Pelayan: ${serverMsg}` : ""}`;
         errorCode.classList.remove("hidden");
         errorState.classList.remove("hidden");
         showToast(title, "error");
