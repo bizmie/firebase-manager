@@ -6,6 +6,8 @@
   <title>Portal Muat Turun Firebase</title>
   <!-- Muatkan Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Muatkan JSZip untuk muat turun folder/subfolder dan pelbagai fail (ZIP) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- Muatkan fon Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -219,66 +221,151 @@
         </div>
       </div>
 
-      <!-- Bar Navigasi Folder (Breadcrumbs) & Carian -->
-      <div class="card-surface bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-        <div class="flex items-center gap-1.5 text-sm overflow-x-auto pb-1" id="breadcrumbs"></div>
+      <!-- Susun Atur Penjelajah Fail (Tree Sidebar + Kandungan Folder) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-        <div class="flex flex-col sm:flex-row gap-3">
-          <div class="relative flex-1">
-            <svg width="16" height="16" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input type="text" id="search-input" placeholder="Cari nama fail atau folder..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+        <!-- PANEL KIRI: TREE FILE EXPLORER -->
+        <aside class="lg:col-span-4 card-surface bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <svg width="16" height="16" class="w-4 h-4 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/>
+              </svg>
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate m-0">Penjelajah Folder</h3>
+            </div>
+            <button id="btn-open-add-path" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition border-0 shrink-0"
+              title="Tambah pintasan laluan koleksi Firestore">
+              <span>+ Laluan</span>
+            </button>
           </div>
 
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-buttons">
-            <button type="button" data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0 border-0">Semua</button>
-            <button type="button" data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">PDF</button>
-            <button type="button" data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Gambar</button>
-            <button type="button" data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Dokumen/Data</button>
+          <!-- Pokok Folder Interaktif -->
+          <div id="explorer-tree" class="p-2.5 max-h-[380px] overflow-y-auto space-y-0.5 text-xs"></div>
+
+          <!-- Nota Ringkas Had Firestore Web SDK -->
+          <div id="explorer-tree-note" class="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500 leading-relaxed">
+            Tip: Klik <strong>+ Laluan</strong> untuk tambah koleksi lain (cth: <code>.../settings</code>) supaya boleh bertukar terus tanpa buka Tetapan.
+          </div>
+        </aside>
+
+        <!-- PANEL KANAN: BAR NAVIGASI & SENARAI FAIL -->
+        <div class="lg:col-span-8 space-y-4 min-w-0">
+
+          <!-- Bar Navigasi Folder (Naik Tahap, Bar Laluan Pantas, Breadcrumbs & Carian) -->
+          <div class="card-surface bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-folder-up" type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 text-xs font-semibold transition border-0 shrink-0"
+                title="Keluar ke folder atas">
+                <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                </svg>
+                <span>Naik</span>
+              </button>
+              <div class="flex items-center gap-1.5 text-sm overflow-x-auto flex-1 min-w-0 py-0.5" id="breadcrumbs"></div>
+              <button id="btn-download-current-folder" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition border-0 shrink-0"
+                title="Muat turun semua fail dan subfolder dalam folder semasa sebagai ZIP">
+                <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Muat Turun Folder (ZIP)</span>
+              </button>
+            </div>
+
+            <!-- Bar Alamat Laluan Pantas (Seperti File Explorer) -->
+            <form id="quick-path-form" class="flex items-center gap-2">
+              <div class="relative flex-1 min-w-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">Path:</span>
+                <input type="text" id="quick-path-input" placeholder="artifacts/projek/public/data/photos"
+                  class="w-full pl-12 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              </div>
+              <button type="submit"
+                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition border-0 shrink-0">
+                Buka
+              </button>
+            </form>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <svg width="16" height="16" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Cari nama fail, kapsyen, atau folder..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              </div>
+
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-buttons">
+                <button type="button" data-filter="all" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition shrink-0 border-0">Semua</button>
+                <button type="button" data-filter="pdf" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">PDF</button>
+                <button type="button" data-filter="image" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Gambar</button>
+                <button type="button" data-filter="doc" class="filter-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0 border-0">Dokumen/Data</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Senarai Fail & Folder -->
+          <div class="card-surface bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Bar Pilihan Pelbagai Fail (Multiple Select) -->
+            <div id="bulk-action-bar" class="hidden px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="select-all-files" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                <span id="selected-count-label">Pilih Semua Fail</span>
+              </label>
+              <div id="bulk-action-buttons" class="hidden flex items-center gap-2">
+                <button id="btn-download-selected" type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition border-0">
+                  <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  <span id="btn-download-selected-text">Muat Turun Pilihan (ZIP)</span>
+                </button>
+                <button id="btn-clear-selection" type="button"
+                  class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition border-0">
+                  Batal
+                </button>
+              </div>
+            </div>
+
+            <!-- Keadaan Memuatkan -->
+            <div id="loading-state" class="hidden p-10 text-center">
+              <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin spin-fallback mx-auto mb-3"></div>
+              <p id="loading-text" class="text-sm font-medium text-slate-600 m-0">Mengambil senarai fail...</p>
+            </div>
+
+            <!-- Keadaan Kosong -->
+            <div id="empty-state" class="hidden p-10 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-slate-700 m-0">Tiada fail ditemui</p>
+              <p id="empty-hint" class="text-xs text-slate-500 mt-1 mb-0">Folder ini kosong atau tiada padanan dengan carian anda.</p>
+            </div>
+
+            <!-- Keadaan Ralat -->
+            <div id="error-state" class="hidden p-8 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+              </div>
+              <p id="error-title" class="text-sm font-bold text-slate-800 m-0">Gagal memuatkan senarai fail</p>
+              <p id="error-detail" class="text-xs text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed"></p>
+              <p id="error-code" class="hidden mt-3 inline-block px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono text-red-700 break-all"></p>
+              <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button id="btn-switch-bucket" type="button" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition border-0"></button>
+                <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition border-0">Cuba Semula</button>
+                <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border-0">Semak Tetapan</button>
+              </div>
+            </div>
+
+            <!-- Bekas Senarai -->
+            <ul id="file-list" class="divide-y divide-slate-100 m-0 p-0 list-none"></ul>
           </div>
         </div>
-      </div>
-
-      <!-- Senarai Fail & Folder -->
-      <div class="card-surface bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <!-- Keadaan Memuatkan -->
-        <div id="loading-state" class="hidden p-10 text-center">
-          <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin spin-fallback mx-auto mb-3"></div>
-          <p id="loading-text" class="text-sm font-medium text-slate-600 m-0">Mengambil senarai fail...</p>
-        </div>
-
-        <!-- Keadaan Kosong -->
-        <div id="empty-state" class="hidden p-10 text-center">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-            <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
-            </svg>
-          </div>
-          <p class="text-sm font-semibold text-slate-700 m-0">Tiada fail ditemui</p>
-          <p id="empty-hint" class="text-xs text-slate-500 mt-1 mb-0">Folder ini kosong atau tiada padanan dengan carian anda.</p>
-        </div>
-
-        <!-- Keadaan Ralat -->
-        <div id="error-state" class="hidden p-8 text-center">
-          <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
-            <svg width="24" height="24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg>
-          </div>
-          <p id="error-title" class="text-sm font-bold text-slate-800 m-0">Gagal memuatkan senarai fail</p>
-          <p id="error-detail" class="text-xs text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed"></p>
-          <p id="error-code" class="hidden mt-3 inline-block px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-mono text-red-700 break-all"></p>
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <button id="btn-switch-bucket" type="button" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition border-0"></button>
-            <button id="btn-retry-load" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition border-0">Cuba Semula</button>
-            <button id="btn-error-settings" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border-0">Semak Tetapan</button>
-          </div>
-        </div>
-
-        <!-- Bekas Senarai -->
-        <ul id="file-list" class="divide-y divide-slate-100 m-0 p-0 list-none"></ul>
       </div>
     </section>
   </main>
@@ -287,7 +374,7 @@
   <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
     <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
       <span>Portal Muat Turun Firebase</span>
-      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.3</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.6</span>
     </div>
   </footer>
 
@@ -440,6 +527,87 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL TAMBAH LALUAN KOLEKSI (TREE EXPLORER) ==================== -->
+  <div id="add-path-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 m-0">Tambah Laluan Koleksi Firestore</h3>
+        <button id="btn-close-add-path" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="add-path-form" class="p-6 space-y-3.5 text-sm">
+        <div>
+          <label for="new-collection-path" class="block text-xs font-semibold text-slate-700 mb-1">Laluan Penuh Koleksi *</label>
+          <input type="text" id="new-collection-path" required placeholder="Contoh: artifacts/allapps-6767/public/data/settings"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
+          <p class="text-[11px] text-slate-500 mt-1.5 mb-0">
+            Laluan akan ditambah ke dalam pokok <strong>Penjelajah Folder</strong> di sebelah kiri dan disimpan pada profil pelayar PC ini.
+          </p>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btn-cancel-add-path" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition bg-transparent border-0">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition border-0">Tambah &amp; Buka</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PREVIU GAMBAR PENUH ==================== -->
+  <div id="image-preview-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <p id="preview-image-title" class="text-sm font-bold text-slate-900 truncate m-0"></p>
+        <button id="btn-close-preview" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0 shrink-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-950 flex items-center justify-center overflow-auto flex-1">
+        <img id="preview-image-el" src="" alt="Previu" class="max-w-full max-h-[70vh] rounded-lg object-contain">
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PREVIU FAIL JSON ==================== -->
+  <div id="json-preview-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="preview-json-title" class="text-sm font-bold text-slate-900 truncate m-0">Previu JSON</p>
+          <p class="text-[11px] text-slate-500 m-0">Struktur data JSON penuh bagi fail/rekod ini</p>
+        </div>
+        <button id="btn-close-json-preview" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0 shrink-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="toggle-full-base64-json" class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600">
+          <span>Papar teks Base64 penuh (jika ada)</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button id="btn-copy-json" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition border-0">
+            Salin JSON
+          </button>
+          <button id="btn-download-preview-json" type="button"
+            class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition border-0">
+            Muat Turun (.json)
+          </button>
+        </div>
+      </div>
+      <div class="p-4 bg-slate-950 overflow-auto flex-1">
+        <pre id="preview-json-content" class="text-xs font-mono text-emerald-300 leading-relaxed whitespace-pre-wrap break-all m-0"></pre>
+      </div>
+    </div>
+  </div>
+
   <!-- Bekas Notifikasi Toast -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -453,7 +621,7 @@
     // =========================================================================
     // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    const APP_VERSION = "v2.3";
+    const APP_VERSION = "v2.6";
     document.getElementById("app-version-badge").textContent = APP_VERSION;
 
     const DB_NAME = "FirebasePortalLocalDB";
@@ -506,6 +674,8 @@ service firebase.storage {
       appId: ""
     };
     let firestoreCollection = "portal_files";
+    let savedCollections = []; // Senarai laluan koleksi untuk Tree File Explorer (Firestore)
+    let storageTreeCache = {}; // Cache folder/subfolder yang diterokai dalam Firebase Storage
     let rootFolder = "";
     let currentPath = "";
     let currentUser = null;
@@ -521,6 +691,9 @@ service firebase.storage {
     let currentFolders = [];
     let currentFiles = [];
     let allFirestoreRecords = [];
+    let selectedFileKeys = new Set();
+    let currentPreviewJsonObj = null;
+    let currentPreviewJsonName = "";
     let activeFilter = "all";
     let searchQuery = "";
     let pendingDeleteId = null;
@@ -558,6 +731,22 @@ service firebase.storage {
       btnOpenAddLink: document.getElementById("btn-open-add-link"),
       btnRefresh: document.getElementById("btn-refresh"),
       refreshIcon: document.getElementById("refresh-icon"),
+
+      explorerTree: document.getElementById("explorer-tree"),
+      explorerTreeNote: document.getElementById("explorer-tree-note"),
+      btnOpenAddPath: document.getElementById("btn-open-add-path"),
+      btnFolderUp: document.getElementById("btn-folder-up"),
+      btnDownloadCurrentFolder: document.getElementById("btn-download-current-folder"),
+      quickPathForm: document.getElementById("quick-path-form"),
+      quickPathInput: document.getElementById("quick-path-input"),
+
+      bulkActionBar: document.getElementById("bulk-action-bar"),
+      selectAllFiles: document.getElementById("select-all-files"),
+      selectedCountLabel: document.getElementById("selected-count-label"),
+      bulkActionButtons: document.getElementById("bulk-action-buttons"),
+      btnDownloadSelected: document.getElementById("btn-download-selected"),
+      btnDownloadSelectedText: document.getElementById("btn-download-selected-text"),
+      btnClearSelection: document.getElementById("btn-clear-selection"),
 
       breadcrumbs: document.getElementById("breadcrumbs"),
       searchInput: document.getElementById("search-input"),
@@ -608,6 +797,25 @@ service firebase.storage {
       linkSize: document.getElementById("link-size"),
       linkCategory: document.getElementById("link-category"),
       btnSubmitAddLink: document.getElementById("btn-submit-add-link"),
+
+      addPathModal: document.getElementById("add-path-modal"),
+      btnCloseAddPath: document.getElementById("btn-close-add-path"),
+      btnCancelAddPath: document.getElementById("btn-cancel-add-path"),
+      addPathForm: document.getElementById("add-path-form"),
+      newCollectionPath: document.getElementById("new-collection-path"),
+
+      imagePreviewModal: document.getElementById("image-preview-modal"),
+      previewImageTitle: document.getElementById("preview-image-title"),
+      previewImageEl: document.getElementById("preview-image-el"),
+      btnClosePreview: document.getElementById("btn-close-preview"),
+
+      jsonPreviewModal: document.getElementById("json-preview-modal"),
+      previewJsonTitle: document.getElementById("preview-json-title"),
+      previewJsonContent: document.getElementById("preview-json-content"),
+      toggleFullBase64Json: document.getElementById("toggle-full-base64-json"),
+      btnCopyJson: document.getElementById("btn-copy-json"),
+      btnDownloadPreviewJson: document.getElementById("btn-download-preview-json"),
+      btnCloseJsonPreview: document.getElementById("btn-close-json-preview"),
 
       toastContainer: document.getElementById("toast-container")
     };
@@ -843,6 +1051,8 @@ service firebase.storage {
         el.btnExportAllJson.classList.remove("hidden");
         el.activeCollectionBadge.classList.remove("hidden");
         el.activeCollectionBadge.textContent = `Koleksi: ${sanitizePath(firestoreCollection) || "portal_files"}`;
+        el.btnOpenAddPath.classList.remove("hidden");
+        el.explorerTreeNote.innerHTML = `Tip: Firestore Web SDK tidak mengimbas nama koleksi secara automatik. Klik <strong>+ Laluan</strong> atau taip pada bar <strong>Path</strong> untuk tambah &amp; tukar koleksi terus.`;
       } else {
         el.modeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition bg-blue-100 text-blue-800 hover:bg-blue-200 border-0";
         el.modeDot.className = "w-2 h-2 rounded-full bg-blue-500 inline-block";
@@ -850,6 +1060,8 @@ service firebase.storage {
         el.btnOpenAddLink.classList.add("hidden");
         el.btnExportAllJson.classList.add("hidden");
         el.activeCollectionBadge.classList.add("hidden");
+        el.btnOpenAddPath.classList.add("hidden");
+        el.explorerTreeNote.innerHTML = `Mod Storage: Klik mana-mana folder untuk masuk atau butang <strong>Naik</strong> untuk keluar ke folder induk.`;
       }
 
       if (hasValidConfig()) {
@@ -1188,6 +1400,529 @@ service firebase.storage {
     // =========================================================================
     // 7. MUAT SENARAI FAIL (CLOUD FIRESTORE & FIREBASE STORAGE)
     // =========================================================================
+    function ensureCollectionSaved(colPath) {
+      const clean = sanitizePath(colPath);
+      if (!clean) return;
+      if (!savedCollections.includes(clean)) {
+        savedCollections.push(clean);
+      }
+    }
+
+    async function persistCurrentSettings() {
+      await saveLocalSettings({
+        sourceMode,
+        firebaseConfig,
+        firestoreCollection,
+        savedCollections,
+        rootFolder,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    function openImagePreview(src, title) {
+      el.previewImageEl.src = src;
+      el.previewImageTitle.textContent = title || "Previu Gambar";
+      el.imagePreviewModal.classList.remove("hidden");
+    }
+
+    function closeImagePreview() {
+      el.imagePreviewModal.classList.add("hidden");
+      el.previewImageEl.src = "";
+    }
+
+    // =========================================================================
+    // PREVIU FAIL JSON
+    // =========================================================================
+    function formatJsonForPreview(obj, showFullBase64 = false) {
+      return JSON.stringify(obj, (key, val) => {
+        if (!showFullBase64 && typeof val === "string" && val.length > 260 && (val.startsWith("data:") || /^[A-Za-z0-9+/=]{200,}$/.test(val.slice(0, 220)))) {
+          return `${val.slice(0, 120)}... [Base64 dipendekkan (${val.length} aksara) — tandakan kotak di atas untuk paparan penuh]`;
+        }
+        return val;
+      }, 2);
+    }
+
+    function openJsonPreview(jsonObj, titleName = "data.json") {
+      currentPreviewJsonObj = jsonObj;
+      currentPreviewJsonName = titleName.endsWith(".json") ? titleName : `${titleName}.json`;
+      el.previewJsonTitle.textContent = currentPreviewJsonName;
+      el.toggleFullBase64Json.checked = false;
+      el.previewJsonContent.textContent = formatJsonForPreview(jsonObj, false);
+      el.jsonPreviewModal.classList.remove("hidden");
+    }
+
+    function closeJsonPreview() {
+      el.jsonPreviewModal.classList.add("hidden");
+      currentPreviewJsonObj = null;
+      el.previewJsonContent.textContent = "";
+    }
+
+    async function handlePreviewJsonFile(file, btnEl) {
+      if (sourceMode === "firestore") {
+        openJsonPreview({ id: file.id, ...(file.rawData || {}) }, file.name || file.id);
+        return;
+      }
+      // Untuk fail .json dalam Firebase Storage
+      const origText = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "...";
+      }
+      try {
+        const fileRef = file.ref || ref(storage, file.fullPath);
+        const url = await getDownloadURL(fileRef);
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const parsed = await resp.json();
+        openJsonPreview(parsed, file.name);
+      } catch (err) {
+        console.error("Ralat previu JSON Storage:", err);
+        showToast("Gagal membaca fail JSON secara terus (mungkin sekatan CORS Storage).", "warning");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = origText;
+        }
+      }
+    }
+
+    // =========================================================================
+    // PILIHAN PELBAGAI FAIL (MULTIPLE SELECT) & MUAT TURUN ZIP
+    // =========================================================================
+    function getFileKey(file) {
+      return file.id || file.fullPath || file.name;
+    }
+
+    function getFilteredFiles() {
+      const q = searchQuery.trim().toLowerCase();
+      return currentFiles.filter((f) => {
+        const matchQ = !q ||
+          f.name.toLowerCase().includes(q) ||
+          (f.author && f.author.toLowerCase().includes(q)) ||
+          (f.id && f.id.toLowerCase().includes(q));
+        const matchCat = activeFilter === "all" || f.category === activeFilter;
+        return matchQ && matchCat;
+      });
+    }
+
+    function updateBulkActionBar() {
+      const visibleFiles = getFilteredFiles();
+      if (visibleFiles.length === 0) {
+        el.bulkActionBar.classList.add("hidden");
+        return;
+      }
+      el.bulkActionBar.classList.remove("hidden");
+
+      const visibleKeys = visibleFiles.map(getFileKey);
+      const selectedVisibleCount = visibleKeys.filter((k) => selectedFileKeys.has(k)).length;
+      const totalSelected = selectedFileKeys.size;
+
+      el.selectAllFiles.checked = visibleKeys.length > 0 && selectedVisibleCount === visibleKeys.length;
+      el.selectAllFiles.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < visibleKeys.length;
+
+      if (totalSelected > 0) {
+        el.selectedCountLabel.textContent = `${totalSelected} fail dipilih`;
+        el.bulkActionButtons.classList.remove("hidden");
+        el.btnDownloadSelectedText.textContent = totalSelected === 1
+          ? "Muat Turun Pilihan (1)"
+          : `Muat Turun Pilihan (${totalSelected} Fail - ZIP)`;
+      } else {
+        el.selectedCountLabel.textContent = `Pilih Semua Fail (${visibleFiles.length})`;
+        el.bulkActionButtons.classList.add("hidden");
+      }
+    }
+
+    function sanitizeZipFilename(name, fallback = "fail") {
+      const cleaned = (name || fallback).replace(/[\\/:*?"<>|]/g, "_").trim();
+      return cleaned || fallback;
+    }
+
+    function makeUniqueZipPath(usedPaths, zipPath) {
+      if (!usedPaths.has(zipPath)) {
+        usedPaths.add(zipPath);
+        return zipPath;
+      }
+      const dotIdx = zipPath.lastIndexOf(".");
+      const base = dotIdx > zipPath.lastIndexOf("/") ? zipPath.slice(0, dotIdx) : zipPath;
+      const ext = dotIdx > zipPath.lastIndexOf("/") ? zipPath.slice(dotIdx) : "";
+      let counter = 2;
+      while (usedPaths.has(`${base}_${counter}${ext}`)) counter++;
+      const unique = `${base}_${counter}${ext}`;
+      usedPaths.add(unique);
+      return unique;
+    }
+
+    function addFirestoreRecordToZip(zip, rec, relativeFolder, usedPaths) {
+      const prefix = relativeFolder ? `${relativeFolder}/` : "";
+      if (rec.base64DataUrl) {
+        const blob = dataUrlToBlob(rec.base64DataUrl);
+        const ext = mimeToExtension(rec.base64Mime);
+        let fname = sanitizeZipFilename(rec.name, rec.id || "fail");
+        if (!/\.[a-zA-Z0-9]{2,5}$/.test(fname)) fname = `${fname}.${ext}`;
+        const finalPath = makeUniqueZipPath(usedPaths, `${prefix}${fname}`);
+        zip.file(finalPath, blob);
+      } else {
+        let fname = sanitizeZipFilename(rec.name, rec.id || "rekod");
+        if (!fname.toLowerCase().endsWith(".json")) fname = `${fname}.json`;
+        const finalPath = makeUniqueZipPath(usedPaths, `${prefix}${fname}`);
+        zip.file(finalPath, JSON.stringify({ id: rec.id, ...(rec.rawData || {}) }, null, 2));
+      }
+    }
+
+    async function addStorageItemToZip(zip, itemRef, zipPath, usedPaths, fallbackLinks) {
+      try {
+        const url = await getDownloadURL(itemRef);
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const blob = await resp.blob();
+          const finalPath = makeUniqueZipPath(usedPaths, zipPath);
+          zip.file(finalPath, blob);
+        } catch (corsErr) {
+          fallbackLinks.push(`${zipPath}: ${url}`);
+        }
+      } catch (e) {
+        fallbackLinks.push(`${zipPath}: (Gagal menjana pautan muat turun)`);
+      }
+    }
+
+    async function collectStorageFolderRecursive(dirPath, basePrefix, zip, usedPaths, fallbackLinks) {
+      const dirRef = ref(storage, dirPath || "");
+      const res = await listAll(dirRef);
+      for (const itemRef of res.items) {
+        const rel = basePrefix && itemRef.fullPath.startsWith(basePrefix + "/")
+          ? itemRef.fullPath.slice(basePrefix.length + 1)
+          : (basePrefix ? itemRef.name : itemRef.fullPath);
+        await addStorageItemToZip(zip, itemRef, rel, usedPaths, fallbackLinks);
+      }
+      for (const subRef of res.prefixes) {
+        await collectStorageFolderRecursive(subRef.fullPath, basePrefix, zip, usedPaths, fallbackLinks);
+      }
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    }
+
+    async function handleDownloadFolder(folderPath, folderLabel, btnEl) {
+      if (typeof window.JSZip === "undefined") {
+        showToast("Pustaka JSZip gagal dimuatkan. Sila muat semula halaman.", "error");
+        return;
+      }
+
+      const origHTML = btnEl ? btnEl.innerHTML : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<span>Memampat ZIP...</span>`;
+      }
+
+      try {
+        const zip = new window.JSZip();
+        const usedPaths = new Set();
+        const fallbackLinks = [];
+        const cleanTarget = sanitizePath(folderPath);
+        let fileCount = 0;
+
+        if (sourceMode === "firestore") {
+          const matching = allFirestoreRecords.filter((rec) => {
+            if (!cleanTarget) return true;
+            return rec.folder === cleanTarget || rec.folder.startsWith(cleanTarget + "/");
+          });
+
+          if (matching.length === 0) {
+            showToast("Tiada fail di dalam folder atau subfolder ini.", "warning");
+            return;
+          }
+
+          matching.forEach((rec) => {
+            let relFolder = rec.folder;
+            if (cleanTarget) {
+              relFolder = rec.folder === cleanTarget ? "" : rec.folder.slice(cleanTarget.length + 1);
+            }
+            addFirestoreRecordToZip(zip, rec, relFolder, usedPaths);
+            fileCount++;
+          });
+        } else {
+          await collectStorageFolderRecursive(cleanTarget, cleanTarget, zip, usedPaths, fallbackLinks);
+          fileCount = usedPaths.size + fallbackLinks.length;
+          if (fileCount === 0) {
+            showToast("Tiada fail ditemui dalam folder atau subfolder ini.", "warning");
+            return;
+          }
+          if (fallbackLinks.length > 0) {
+            zip.file("_pautan_muat_turun.txt", `Sebahagian fail tidak dapat dimampat terus kerana sekatan CORS pelayar. Anda boleh memuat turunnya melalui pautan di bawah:\n\n${fallbackLinks.join("\n")}`);
+          }
+        }
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const zipName = `${sanitizeZipFilename(folderLabel || cleanTarget || "folder", "folder")}.zip`;
+        triggerBlobDownload(zipBlob, zipName);
+        showToast(`Folder "${folderLabel || "Root"}" (${fileCount} fail) dimuat turun sebagai ${zipName}`, "success");
+      } catch (err) {
+        console.error("Ralat muat turun folder ZIP:", err);
+        showToast(`Gagal memampatkan folder: ${err?.message || "ralat"}`, "error");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origHTML;
+        }
+      }
+    }
+
+    async function handleDownloadSelected() {
+      const selectedFiles = currentFiles.filter((f) => selectedFileKeys.has(getFileKey(f)));
+      if (selectedFiles.length === 0) {
+        showToast("Tiada fail dipilih.", "warning");
+        return;
+      }
+
+      // Jika hanya 1 fail dipilih, terus muat turun fail asal
+      if (selectedFiles.length === 1) {
+        await handleDownloadFile(selectedFiles[0], el.btnDownloadSelected);
+        return;
+      }
+
+      if (typeof window.JSZip === "undefined") {
+        showToast("Pustaka JSZip gagal dimuatkan. Sila muat semula halaman.", "error");
+        return;
+      }
+
+      const origText = el.btnDownloadSelectedText.textContent;
+      el.btnDownloadSelected.disabled = true;
+      el.btnDownloadSelectedText.textContent = `Memampat ${selectedFiles.length} fail...`;
+
+      try {
+        const zip = new window.JSZip();
+        const usedPaths = new Set();
+        const fallbackLinks = [];
+
+        if (sourceMode === "firestore") {
+          selectedFiles.forEach((rec) => {
+            addFirestoreRecordToZip(zip, rec, "", usedPaths);
+          });
+        } else {
+          for (const f of selectedFiles) {
+            const fileRef = f.ref || ref(storage, f.fullPath);
+            await addStorageItemToZip(zip, fileRef, f.name, usedPaths, fallbackLinks);
+          }
+          if (fallbackLinks.length > 0) {
+            zip.file("_pautan_muat_turun.txt", `Pautan fail yang disekat CORS:\n\n${fallbackLinks.join("\n")}`);
+          }
+        }
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const ts = new Date().toISOString().slice(0, 10);
+        const zipName = `pilihan_${selectedFiles.length}_fail_${ts}.zip`;
+        triggerBlobDownload(zipBlob, zipName);
+        showToast(`${selectedFiles.length} fail pilihan berjaya dimuat turun (${zipName}).`, "success");
+      } catch (err) {
+        console.error("Ralat muat turun pilihan ZIP:", err);
+        showToast(`Gagal memuat turun fail pilihan: ${err?.message || "ralat"}`, "error");
+      } finally {
+        el.btnDownloadSelected.disabled = false;
+        el.btnDownloadSelectedText.textContent = origText;
+        updateBulkActionBar();
+      }
+    }
+
+    function navigateUpOneLevel() {
+      if (!currentPath) return;
+      const parts = currentPath.split("/").filter(Boolean);
+      parts.pop();
+      loadDirectory(parts.join("/"));
+    }
+
+    async function switchToCollectionPath(newColPath, subFolder = "") {
+      const cleanCol = sanitizePath(newColPath);
+      if (!cleanCol) return;
+      const segments = cleanCol.split("/").filter(Boolean);
+      if (segments.length % 2 === 0) {
+        showToast(`Laluan "${cleanCol}" ialah dokumen (segmen genap). Masukkan laluan koleksi (segmen ganjil).`, "warning");
+        return;
+      }
+      firestoreCollection = cleanCol;
+      ensureCollectionSaved(cleanCol);
+      updateModeUI();
+      await persistCurrentSettings();
+      await loadDirectory(sanitizePath(subFolder));
+    }
+
+    function removeSavedCollection(colPath) {
+      savedCollections = savedCollections.filter((c) => c !== colPath);
+      if (!savedCollections.length) {
+        ensureCollectionSaved(firestoreCollection || "portal_files");
+      }
+      persistCurrentSettings();
+      renderExplorerTree();
+    }
+
+    function renderExplorerTree() {
+      el.explorerTree.innerHTML = "";
+
+      if (sourceMode === "firestore") {
+        ensureCollectionSaved(firestoreCollection || "portal_files");
+
+        // Bina pokok hierarki daripada semua laluan koleksi yang disimpan
+        const rootNode = { name: "", children: {}, isCollection: false, fullPath: "" };
+        savedCollections.forEach((colPath) => {
+          const parts = colPath.split("/").filter(Boolean);
+          let cursor = rootNode;
+          let acc = "";
+          parts.forEach((part, idx) => {
+            acc = acc ? `${acc}/${part}` : part;
+            if (!cursor.children[part]) {
+              cursor.children[part] = {
+                name: part,
+                children: {},
+                isCollection: false,
+                fullPath: acc
+              };
+            }
+            cursor = cursor.children[part];
+            if (idx === parts.length - 1) {
+              cursor.isCollection = true;
+            }
+          });
+        });
+
+        // Masukkan subfolder dalaman (medan folder) di bawah koleksi aktif
+        const activeCol = sanitizePath(firestoreCollection) || "portal_files";
+        const activeSubFolders = Array.from(
+          new Set(allFirestoreRecords.map((r) => sanitizePath(r.folder)).filter(Boolean))
+        ).sort();
+
+        const renderTreeNodes = (node, depth = 0) => {
+          const keys = Object.keys(node.children).sort();
+          keys.forEach((key) => {
+            const child = node.children[key];
+            const isActiveCol = child.isCollection && child.fullPath === activeCol;
+
+            const row = document.createElement("div");
+            row.style.paddingLeft = `${depth * 12 + 6}px`;
+            row.className = `group flex items-center justify-between gap-1.5 py-1.5 pr-2 rounded-lg transition ${
+              isActiveCol && !currentPath
+                ? "bg-blue-50 text-blue-700 font-semibold"
+                : child.isCollection
+                  ? "hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  : "text-slate-500"
+            }`;
+
+            const left = document.createElement("div");
+            left.className = "flex items-center gap-1.5 min-w-0 flex-1";
+            left.innerHTML = child.isCollection
+              ? `<svg width="14" height="14" class="w-3.5 h-3.5 ${isActiveCol ? "text-blue-600" : "text-emerald-600"} shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>`
+              : `<svg width="14" height="14" class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+            const label = document.createElement("span");
+            label.className = "truncate";
+            label.title = child.fullPath;
+            label.textContent = child.name;
+            left.appendChild(label);
+            row.appendChild(left);
+
+            if (child.isCollection) {
+              row.addEventListener("click", () => switchToCollectionPath(child.fullPath, ""));
+              if (savedCollections.length > 1 && !isActiveCol) {
+                const rmBtn = document.createElement("button");
+                rmBtn.type = "button";
+                rmBtn.className = "opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 px-1 bg-transparent border-0 text-[11px]";
+                rmBtn.title = "Buang pintasan laluan ini";
+                rmBtn.textContent = "×";
+                rmBtn.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  removeSavedCollection(child.fullPath);
+                });
+                row.appendChild(rmBtn);
+              }
+            }
+
+            el.explorerTree.appendChild(row);
+
+            // Jika ini ialah koleksi aktif, paparkan subfolder dalaman (medan folder)
+            if (isActiveCol && activeSubFolders.length > 0) {
+              const subRoot = { children: {} };
+              activeSubFolders.forEach((sf) => {
+                const sParts = sf.split("/").filter(Boolean);
+                let cur = subRoot;
+                let sAcc = "";
+                sParts.forEach((sp) => {
+                  sAcc = sAcc ? `${sAcc}/${sp}` : sp;
+                  if (!cur.children[sp]) cur.children[sp] = { name: sp, fullSubPath: sAcc, children: {} };
+                  cur = cur.children[sp];
+                });
+              });
+
+              const renderSubFolders = (sNode, sDepth) => {
+                Object.keys(sNode.children).sort().forEach((sk) => {
+                  const sc = sNode.children[sk];
+                  const isCurSub = currentPath === sc.fullSubPath;
+                  const sRow = document.createElement("div");
+                  sRow.style.paddingLeft = `${sDepth * 12 + 6}px`;
+                  sRow.className = `flex items-center gap-1.5 py-1.5 pr-2 rounded-lg cursor-pointer transition ${
+                    isCurSub ? "bg-amber-50 text-amber-800 font-semibold" : "hover:bg-slate-100 text-slate-600"
+                  }`;
+                  sRow.innerHTML = `<svg width="14" height="14" class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>`;
+                  const sSpan = document.createElement("span");
+                  sSpan.className = "truncate";
+                  sSpan.textContent = sc.name;
+                  sRow.appendChild(sSpan);
+                  sRow.addEventListener("click", () => loadDirectory(sc.fullSubPath));
+                  el.explorerTree.appendChild(sRow);
+                  renderSubFolders(sc, sDepth + 1);
+                });
+              };
+              renderSubFolders(subRoot, depth + 1);
+            }
+
+            renderTreeNodes(child, depth + 1);
+          });
+        };
+
+        renderTreeNodes(rootNode, 0);
+        return;
+      }
+
+      // Mod Firebase Storage: Bina pokok daripada folder yang telah diterokai
+      const rootBtn = document.createElement("div");
+      rootBtn.className = `flex items-center gap-1.5 px-2 py-1.5 rounded-lg cursor-pointer transition ${
+        !currentPath ? "bg-blue-50 text-blue-700 font-semibold" : "hover:bg-slate-100 text-slate-700"
+      }`;
+      rootBtn.innerHTML = `<svg width="14" height="14" class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg><span>Root Storage</span>`;
+      rootBtn.addEventListener("click", () => loadDirectory(""));
+      el.explorerTree.appendChild(rootBtn);
+
+      const renderStorageBranch = (parentPath, depth) => {
+        const children = storageTreeCache[parentPath] || [];
+        children.forEach((folder) => {
+          const isCur = currentPath === folder.fullPath;
+          const row = document.createElement("div");
+          row.style.paddingLeft = `${depth * 12 + 8}px`;
+          row.className = `flex items-center gap-1.5 py-1.5 pr-2 rounded-lg cursor-pointer transition ${
+            isCur ? "bg-blue-50 text-blue-700 font-semibold" : "hover:bg-slate-100 text-slate-600"
+          }`;
+          row.innerHTML = `<svg width="14" height="14" class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>`;
+          const sp = document.createElement("span");
+          sp.className = "truncate";
+          sp.textContent = folder.name;
+          row.appendChild(sp);
+          row.addEventListener("click", () => loadDirectory(folder.fullPath));
+          el.explorerTree.appendChild(row);
+          if (storageTreeCache[folder.fullPath]) {
+            renderStorageBranch(folder.fullPath, depth + 1);
+          }
+        });
+      };
+
+      renderStorageBranch("", 1);
+    }
+
     async function diagnoseStorageBucket(bucketName) {
       try {
         const probeUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucketName)}/o?maxResults=1`;
@@ -1209,11 +1944,15 @@ service firebase.storage {
       if (!currentUser) return;
       currentPath = sanitizePath(path);
       pendingDeleteId = null;
+      selectedFileKeys.clear();
+      updateBulkActionBar();
 
       el.refreshIcon.classList.add("animate-spin", "spin-fallback");
       el.btnSwitchBucket.classList.add("hidden");
       setListViewState("loading");
       renderBreadcrumbs();
+      updateQuickPathUI();
+      renderExplorerTree();
 
       try {
         if (sourceMode === "firestore") {
@@ -1249,15 +1988,18 @@ service firebase.storage {
         const data = docSnap.data() || {};
         const base64Info = extractBase64FromData(data);
 
-        // Pengesanan pintar medan daripada aplikasi lain atau aplikasi ini
-        const name = data.name || data.title || data.nama || data.filename || data.fileName || docSnap.id;
+        // Pengesanan pintar medan termasuk caption, author & time daripada aplikasi muat naik
+        const name = data.name || data.title || data.nama || data.filename || data.fileName || data.caption || docSnap.id;
+        const author = data.author || data.addedBy || data.uploader || "";
+        const timeStr = data.time || "";
         const url = data.url || data.downloadUrl || data.downloadURL || data.link || data.pautan || "";
         const folder = sanitizePath(data.folder || data.categoryFolder || data.path || "");
         let sizeText = data.sizeText || (typeof data.size === "number" ? formatBytes(data.size) : (data.size || ""));
         if (!sizeText && base64Info?.approxBytes) {
           sizeText = formatBytes(base64Info.approxBytes);
         }
-        const updatedText = formatDate(data.updatedAt || data.createdAt || data.timestamp || data.date || data.tarikh);
+        const dateText = formatDate(data.updatedAt || data.createdAt || data.timestamp || data.date || data.tarikh);
+        const updatedText = [dateText, timeStr].filter(Boolean).join(" ");
 
         let category = detectCategory(name, data.category || data.type || "");
         if (base64Info?.mime) {
@@ -1268,6 +2010,7 @@ service firebase.storage {
         records.push({
           id: docSnap.id,
           name: String(name),
+          author: String(author),
           url: String(url),
           base64DataUrl: base64Info ? base64Info.dataUrl : "",
           base64Mime: base64Info ? base64Info.mime : "",
@@ -1309,6 +2052,7 @@ service firebase.storage {
         fullPath: currentPath ? `${currentPath}/${name}` : name
       }));
       currentFiles = filesHere.sort((a, b) => a.name.localeCompare(b.name));
+      renderExplorerTree();
       renderList();
     }
 
@@ -1321,6 +2065,7 @@ service firebase.storage {
         name: p.name,
         fullPath: p.fullPath
       }));
+      storageTreeCache[sanitizePath(path)] = currentFolders;
 
       const filesWithMeta = await Promise.all(
         res.items.map(async (itemRef) => {
@@ -1343,6 +2088,7 @@ service firebase.storage {
       );
 
       currentFiles = filesWithMeta.sort((a, b) => a.name.localeCompare(b.name));
+      renderExplorerTree();
       renderList();
     }
 
@@ -1454,15 +2200,12 @@ service firebase.storage {
       const q = searchQuery.trim().toLowerCase();
 
       const filteredFolders = currentFolders.filter((f) => !q || f.name.toLowerCase().includes(q));
-      const filteredFiles = currentFiles.filter((f) => {
-        const matchQ = !q || f.name.toLowerCase().includes(q) || (f.id && f.id.toLowerCase().includes(q));
-        const matchCat = activeFilter === "all" || f.category === activeFilter;
-        return matchQ && matchCat;
-      });
+      const filteredFiles = getFilteredFiles();
 
       el.statFolders.textContent = String(filteredFolders.length);
       el.statFiles.textContent = String(filteredFiles.length);
       el.fileList.innerHTML = "";
+      updateBulkActionBar();
 
       if (filteredFolders.length === 0 && filteredFiles.length === 0) {
         if (sourceMode === "firestore" && allFirestoreRecords.length === 0) {
@@ -1480,7 +2223,7 @@ service firebase.storage {
         const li = document.createElement("li");
         li.className = "p-4 hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer";
         li.innerHTML = `
-          <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
               <svg width="20" height="20" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/>
@@ -1491,9 +2234,22 @@ service firebase.storage {
               <p class="text-xs text-slate-400 m-0">Folder</p>
             </div>
           </div>
-          <span class="text-xs font-semibold text-slate-400 shrink-0">Buka &rarr;</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="btn-dl-folder inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition border-0" title="Muat turun folder &amp; subfolder (ZIP)">
+              <svg width="13" height="13" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>ZIP</span>
+            </button>
+            <span class="text-xs font-semibold text-slate-400">Buka &rarr;</span>
+          </div>
         `;
         li.querySelector("p.font-semibold").textContent = folder.name;
+        const folderDlBtn = li.querySelector(".btn-dl-folder");
+        folderDlBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handleDownloadFolder(folder.fullPath, folder.name, folderDlBtn);
+        });
         li.addEventListener("click", () => loadDirectory(folder.fullPath));
         el.fileList.appendChild(li);
       });
@@ -1501,19 +2257,41 @@ service firebase.storage {
       // Papar fail
       const canDelete = sourceMode === "firestore";
       filteredFiles.forEach((file) => {
+        const fileKey = getFileKey(file);
+        const isSelected = selectedFileKeys.has(fileKey);
+
         const li = document.createElement("li");
-        li.className = "p-4 hover:bg-slate-50/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+        li.className = `p-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isSelected ? "bg-blue-50/60" : "hover:bg-slate-50/70"}`;
 
         const leftDiv = document.createElement("div");
         leftDiv.className = "flex items-center gap-3 min-w-0 flex-1";
+
+        // Kotak semak pilihan pelbagai fail
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = isSelected;
+        cb.className = "w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0";
+        cb.title = "Pilih fail ini";
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedFileKeys.add(fileKey);
+          else selectedFileKeys.delete(fileKey);
+          li.className = `p-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${cb.checked ? "bg-blue-50/60" : "hover:bg-slate-50/70"}`;
+          updateBulkActionBar();
+        });
+        leftDiv.appendChild(cb);
+
         if (file.base64DataUrl && file.category === "image") {
           const thumb = document.createElement("img");
           thumb.src = file.base64DataUrl;
           thumb.alt = file.name;
-          thumb.className = "w-10 h-10 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0";
+          thumb.title = "Klik untuk previu gambar penuh";
+          thumb.className = "w-11 h-11 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0 cursor-pointer hover:opacity-85 transition";
+          thumb.addEventListener("click", () => openImagePreview(file.base64DataUrl, file.name));
           leftDiv.appendChild(thumb);
         } else {
-          leftDiv.innerHTML = getFileIconHTML(file.category);
+          const iconWrap = document.createElement("div");
+          iconWrap.innerHTML = getFileIconHTML(file.category);
+          leftDiv.appendChild(iconWrap.firstElementChild);
         }
 
         const infoDiv = document.createElement("div");
@@ -1524,6 +2302,7 @@ service firebase.storage {
         nameP.textContent = file.name;
 
         const metaParts = [];
+        if (file.author) metaParts.push(`Oleh: ${file.author}`);
         if (file.sizeText) metaParts.push(file.sizeText);
         if (file.updatedText) metaParts.push(file.updatedText);
         if (sourceMode === "firestore") {
@@ -1540,7 +2319,19 @@ service firebase.storage {
         leftDiv.appendChild(infoDiv);
 
         const actionDiv = document.createElement("div");
-        actionDiv.className = "flex items-center gap-2 shrink-0";
+        actionDiv.className = "flex flex-wrap items-center gap-2 shrink-0";
+
+        // Butang Previu JSON (untuk semua rekod Firestore atau fail .json dalam Storage)
+        const canPreviewJson = sourceMode === "firestore" || (file.name && file.name.toLowerCase().endsWith(".json"));
+        if (canPreviewJson) {
+          const jsonBtn = document.createElement("button");
+          jsonBtn.type = "button";
+          jsonBtn.className = "inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border-0";
+          jsonBtn.title = "Lihat previu data JSON";
+          jsonBtn.textContent = "Previu JSON";
+          jsonBtn.addEventListener("click", () => handlePreviewJsonFile(file, jsonBtn));
+          actionDiv.appendChild(jsonBtn);
+        }
 
         const dlBtn = document.createElement("button");
         dlBtn.type = "button";
@@ -1783,15 +2574,10 @@ service firebase.storage {
       sourceMode = nextSource;
       firebaseConfig = nextConfig;
       firestoreCollection = nextCol;
+      ensureCollectionSaved(nextCol);
       rootFolder = nextRoot;
 
-      await saveLocalSettings({
-        sourceMode,
-        firebaseConfig,
-        firestoreCollection,
-        rootFolder,
-        updatedAt: new Date().toISOString()
-      });
+      await persistCurrentSettings();
 
       closeSettingsModal();
       showToast("Tetapan disimpan pada profil pelayar PC ini.", "success");
@@ -1810,6 +2596,7 @@ service firebase.storage {
           appId: el.cfgAppId.value.trim()
         },
         firestoreCollection: sanitizePath(el.cfgCollectionName.value) || "portal_files",
+        savedCollections,
         rootFolder: sanitizePath(el.cfgRootFolder.value)
       };
       downloadJsonPayload(payload, "tetapan-portal-firebase.json");
@@ -1836,6 +2623,9 @@ service firebase.storage {
           if (typeof data.firestoreCollection === "string" && data.firestoreCollection.trim()) {
             el.cfgCollectionName.value = sanitizePath(data.firestoreCollection);
           }
+          if (Array.isArray(data.savedCollections)) {
+            savedCollections = data.savedCollections.map((c) => sanitizePath(c)).filter(Boolean);
+          }
           if (typeof data.rootFolder === "string") {
             el.cfgRootFolder.value = sanitizePath(data.rootFolder);
           }
@@ -1854,6 +2644,8 @@ service firebase.storage {
       await clearLocalSettings();
       firebaseConfig = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", appId: "" };
       firestoreCollection = "portal_files";
+      savedCollections = ["portal_files"];
+      storageTreeCache = {};
       rootFolder = "";
       sourceMode = "firestore";
       el.cfgSourceMode.value = sourceMode;
@@ -1915,17 +2707,110 @@ service firebase.storage {
     el.btnRetryLoad.addEventListener("click", () => loadDirectory(currentPath));
     el.btnExportAllJson.addEventListener("click", handleExportAllJson);
 
+    el.btnFolderUp.addEventListener("click", navigateUpOneLevel);
+    el.btnDownloadCurrentFolder.addEventListener("click", () => {
+      const label = currentPath
+        ? currentPath.split("/").pop()
+        : (sourceMode === "firestore" ? (sanitizePath(firestoreCollection).split("/").pop() || "koleksi") : "root_storage");
+      handleDownloadFolder(currentPath, label, el.btnDownloadCurrentFolder);
+    });
+
+    el.selectAllFiles.addEventListener("change", () => {
+      const visibleFiles = getFilteredFiles();
+      if (el.selectAllFiles.checked) {
+        visibleFiles.forEach((f) => selectedFileKeys.add(getFileKey(f)));
+      } else {
+        visibleFiles.forEach((f) => selectedFileKeys.delete(getFileKey(f)));
+      }
+      renderList();
+    });
+
+    el.btnDownloadSelected.addEventListener("click", handleDownloadSelected);
+    el.btnClearSelection.addEventListener("click", () => {
+      selectedFileKeys.clear();
+      renderList();
+    });
+
+    el.btnCloseJsonPreview.addEventListener("click", closeJsonPreview);
+    el.jsonPreviewModal.addEventListener("click", (e) => {
+      if (e.target === el.jsonPreviewModal) closeJsonPreview();
+    });
+    el.toggleFullBase64Json.addEventListener("change", () => {
+      if (currentPreviewJsonObj) {
+        el.previewJsonContent.textContent = formatJsonForPreview(currentPreviewJsonObj, el.toggleFullBase64Json.checked);
+      }
+    });
+    el.btnCopyJson.addEventListener("click", () => {
+      if (!currentPreviewJsonObj) return;
+      const text = JSON.stringify(currentPreviewJsonObj, null, 2);
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Kandungan JSON berjaya disalin!", "success");
+      } catch (e) {
+        showToast("Gagal menyalin JSON.", "error");
+      }
+      ta.remove();
+    });
+    el.btnDownloadPreviewJson.addEventListener("click", () => {
+      if (!currentPreviewJsonObj) return;
+      downloadJsonPayload(currentPreviewJsonObj, currentPreviewJsonName || "data.json");
+      showToast(`Fail ${currentPreviewJsonName} dimuat turun.`, "success");
+    });
+
+    el.quickPathForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const raw = (el.quickPathInput.value || "").trim();
+      if (sourceMode === "firestore") {
+        if (raw.includes("::")) {
+          const [colPart, subPart] = raw.split("::");
+          await switchToCollectionPath(colPart, subPart || "");
+        } else {
+          await switchToCollectionPath(raw, "");
+        }
+      } else {
+        await loadDirectory(raw === "/" ? "" : raw);
+      }
+    });
+
+    el.btnOpenAddPath.addEventListener("click", () => {
+      el.addPathForm.reset();
+      const curCol = sanitizePath(firestoreCollection);
+      if (curCol.includes("/")) {
+        const prefix = curCol.slice(0, curCol.lastIndexOf("/") + 1);
+        el.newCollectionPath.value = prefix;
+      }
+      el.addPathModal.classList.remove("hidden");
+      el.newCollectionPath.focus();
+    });
+    el.btnCloseAddPath.addEventListener("click", () => el.addPathModal.classList.add("hidden"));
+    el.btnCancelAddPath.addEventListener("click", () => el.addPathModal.classList.add("hidden"));
+    el.addPathForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = sanitizePath(el.newCollectionPath.value);
+      if (!val) return;
+      el.addPathModal.classList.add("hidden");
+      await switchToCollectionPath(val, "");
+    });
+
+    el.btnClosePreview.addEventListener("click", closeImagePreview);
+    el.imagePreviewModal.addEventListener("click", (e) => {
+      if (e.target === el.imagePreviewModal) closeImagePreview();
+    });
+    el.addPathModal.addEventListener("click", (e) => {
+      if (e.target === el.addPathModal) el.addPathModal.classList.add("hidden");
+    });
+
     el.btnSwitchBucket.addEventListener("click", async () => {
       const alt = el.btnSwitchBucket.dataset.altBucket;
       if (!alt) return;
       firebaseConfig.storageBucket = alt;
-      await saveLocalSettings({
-        sourceMode,
-        firebaseConfig,
-        firestoreCollection,
-        rootFolder,
-        updatedAt: new Date().toISOString()
-      });
+      await persistCurrentSettings();
       showToast(`Menukar bucket kepada "${alt}"...`, "info");
       await setupFirebaseInstance();
     });
@@ -1974,10 +2859,14 @@ service firebase.storage {
         if (typeof saved.firestoreCollection === "string" && saved.firestoreCollection.trim()) {
           firestoreCollection = sanitizePath(saved.firestoreCollection);
         }
+        if (Array.isArray(saved.savedCollections)) {
+          savedCollections = saved.savedCollections.map((c) => sanitizePath(c)).filter(Boolean);
+        }
         if (typeof saved.rootFolder === "string") {
           rootFolder = sanitizePath(saved.rootFolder);
         }
       }
+      ensureCollectionSaved(firestoreCollection || "portal_files");
       await setupFirebaseInstance();
     }
 
