@@ -374,7 +374,7 @@
   <footer class="border-t border-slate-200 bg-white/80 py-3.5 mt-auto">
     <div class="app-container max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-500">
       <span>Portal Muat Turun Firebase</span>
-      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.6</span>
+      <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-semibold">v2.7</span>
     </div>
   </footer>
 
@@ -621,7 +621,7 @@
     // =========================================================================
     // 1. VERSI APLIKASI, KONFIGURASI LALAI & KEADAAN
     // =========================================================================
-    const APP_VERSION = "v2.6";
+    const APP_VERSION = "v2.7";
     document.getElementById("app-version-badge").textContent = APP_VERSION;
 
     const DB_NAME = "FirebasePortalLocalDB";
@@ -1739,6 +1739,18 @@ service firebase.storage {
       loadDirectory(parts.join("/"));
     }
 
+    function updateQuickPathUI() {
+      el.btnFolderUp.disabled = !currentPath;
+      if (sourceMode === "firestore") {
+        const col = sanitizePath(firestoreCollection) || "portal_files";
+        el.quickPathInput.value = currentPath ? `${col}::${currentPath}` : col;
+        el.quickPathInput.placeholder = "artifacts/projek/public/data/photos";
+      } else {
+        el.quickPathInput.value = currentPath || "/";
+        el.quickPathInput.placeholder = "folder/subfolder atau / untuk Root";
+      }
+    }
+
     async function switchToCollectionPath(newColPath, subFolder = "") {
       const cleanCol = sanitizePath(newColPath);
       if (!cleanCol) return;
@@ -1950,11 +1962,12 @@ service firebase.storage {
       el.refreshIcon.classList.add("animate-spin", "spin-fallback");
       el.btnSwitchBucket.classList.add("hidden");
       setListViewState("loading");
-      renderBreadcrumbs();
-      updateQuickPathUI();
-      renderExplorerTree();
 
       try {
+        renderBreadcrumbs();
+        updateQuickPathUI();
+        renderExplorerTree();
+
         if (sourceMode === "firestore") {
           await loadFromFirestore();
         } else {
